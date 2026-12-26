@@ -30,6 +30,25 @@ npm run rehearse
 
 Open the local link printed by the last command. It runs the actual server and guest page on loopback with a sample Drive adapter. The Android and Node tests share [test/pickup.json](test/pickup.json). For the static demo alone, serve the generated `dist/` folder. The demo's `?n=` selector supports 0–7 samples. Live counts come from the list.
 
+## Static page (no server)
+
+The page in `static/` reads the photos straight from Google Drive with an API key. It replaces the server below, which stays until the static page is deployed.
+
+- When a session ends, the phone shares its kept photos and `pickup.json` with anyone who has the link. It doesn't share the folder.
+- The page hides expired sets, but the files stay shared by link in Drive. Delete them there to end access.
+- This sharing now happens with the server version too, so its files are no longer private.
+
+### Run it on your computer
+
+1. In [Google Cloud Credentials](https://console.cloud.google.com/apis/credentials), create an API key. Limit it to the **Google Drive API**, and to these websites: `http://YOUR_PC_ADDRESS:8080/*` and `http://localhost:8080/*`.
+2. Put it in `guest/.env` (not committed): `DRIVE_API_KEY=your-key`
+3. From `guest/`, run `npm ci` once, then `npm run dev`. It prints the addresses to use. Allow Node through the firewall on private networks.
+4. Install a debug build of the app on the booth phone. Only debug builds accept `http://`, and only for addresses on the local network.
+5. In **Admin → Guest links**, turn on **Guest page**, enter `http://YOUR_PC_ADDRESS:8080` and save.
+6. Take photos, end the session, and scan the QR with a phone on the same Wi-Fi.
+
+If the page can't load the photos, the browser console shows Google's reason. The iPhone share sheet needs HTTPS, so test it on the deployed page.
+
 ## Connect a private booth
 
 1. Install the test build on the Pixel. It has the label **Booth Pickup Test** and its own application ID. It needs separate password, tablet login and Google Drive setup. Keep the working booth installed. To rebuild, run `./gradlew -PpickupTest :app:assembleDebug` from the repository root with SDK 37, Build Tools 37.0.0 and a JDK 17 toolchain. Keep the debug signing key local.

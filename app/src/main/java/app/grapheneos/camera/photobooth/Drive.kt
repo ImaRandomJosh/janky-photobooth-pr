@@ -501,7 +501,7 @@ object Drive {
         return id
     }
 
-    /** Never request an anyone permission here, even on failure. */
+    /** Creates the session's photo list. [shareFile] makes it readable. */
     fun writePickup(folderId: String, listId: String, content: JSONObject) {
         require(Pickup.validId(listId) && Pickup.validId(folderId))
         val metadata = JSONObject().put("id", listId).put("name", Pickup.NAME)
@@ -537,19 +537,23 @@ object Drive {
         }
     }
 
-    /** Makes the folder viewable by anyone with the link, and returns that link. */
-    fun shareFolder(folderId: String): String {
-        require(ID_REGEX.matches(folderId))
-        val url = "$API/files/${GoogleHttp.encode(folderId)}"
+    /** Makes a file or folder viewable by anyone with its link. False if it's gone. */
+    fun shareFile(id: String): Boolean {
         // repeating this is harmless: Drive keeps a single "anyone" permission
         val permission = JSONObject()
             .put("role", "reader")
             .put("type", "anyone")
             .put("allowFileDiscovery", false)
-        val shared = driveCall {
-            GoogleHttp.postJson("$url/permissions?fields=id", it, permission)
-        }
-        if (shared.code == 404) throw DriveException(SESSION_FOLDER_MISSING, 404)
+        return driveCall {
+            GoogleHttp.postJson("$API/files/${GoogleHttp.encode(id)}/permissions?fields=id", it, permission)
+        }.ok
+    }
+
+    /** Makes the folder viewable by anyone with the link, and returns that link. */
+    fun shareFolder(folderId: String): String {
+        require(ID_REGEX.matches(folderId))
+        val url = "$API/files/${GoogleHttp.encode(folderId)}"
+        if (!shareFile(folderId)) throw DriveException(SESSION_FOLDER_MISSING, 404)
         val r = driveCall { GoogleHttp.get("$url?fields=webViewLink", it) }
         if (r.code == 404) throw DriveException(SESSION_FOLDER_MISSING, 404)
         return r.json.optString("webViewLink").ifEmpty {

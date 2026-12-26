@@ -74,9 +74,10 @@
 <summary>Guest links <small id="linksSummary"></small></summary>
 <form id="pickupForm" hidden>
   <p>What guests get when they scan their QR code. Links you already gave out don’t change.</p>
-  <p><label><input id="pickupOn" type="checkbox"> Private guest page (recommended)</label></p>
+  <p><label><input id="pickupOn" type="checkbox"> Guest page (recommended)</label></p>
   <div id="pickupFields" hidden>
     <p><label>Guest site address <input id="pickupOrigin" type="url" autocomplete="off" spellcheck="false" placeholder="https://photos.example.com"></label></p>
+    <p>Anyone with the QR link can view that group’s photos. The page hides them when the link expires, but the files stay shared by link on Google Drive.</p>
     <p><label>Links work for this many days <input id="pickupDays" type="number" min="1" max="30" value="7" required></label></p>
   </div>
   <p id="driveSharing">Anyone with the QR link can view the session folder on Google Drive.</p>

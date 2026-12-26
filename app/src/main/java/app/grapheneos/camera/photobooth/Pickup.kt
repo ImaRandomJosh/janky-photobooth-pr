@@ -17,7 +17,10 @@ internal class PickupSettings(val origin: String, val days: Int) {
         require(days in 1..30)
         if (origin.isNotEmpty()) {
             val uri = URI.create(origin)
-            require(origin.length <= 255 && uri.scheme == "https" && !uri.host.isNullOrEmpty())
+            require(origin.length <= 255 && !uri.host.isNullOrEmpty())
+            // Debug builds can use a guest page served from a computer on the same network.
+            require(uri.scheme == "https" ||
+                (BuildConfig.DEBUG && uri.scheme == "http" && localHost.matches(uri.host)))
             require(uri.rawUserInfo == null && uri.rawPath.isEmpty() && uri.rawQuery == null &&
                 uri.rawFragment == null && (uri.port == -1 || uri.port in 1..65535))
         }
@@ -35,6 +38,11 @@ internal class PickupSettings(val origin: String, val days: Int) {
     }
 
     companion object {
+        private val localHost = Regex(
+            "localhost|127\\.0\\.0\\.1|10(\\.\\d{1,3}){3}|192\\.168(\\.\\d{1,3}){2}|" +
+                "172\\.(1[6-9]|2\\d|3[01])(\\.\\d{1,3}){2}"
+        )
+
         private fun prefs(context: Context) = context.getSharedPreferences("pickup", Context.MODE_PRIVATE)
 
         fun read(context: Context): PickupSettings {

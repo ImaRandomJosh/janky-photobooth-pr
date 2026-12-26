@@ -325,7 +325,12 @@ object UploadQueue {
                 if (!save()) throw DriveException("Could not save pickup for retry", 503)
             }
             Drive.writePickup(folderId, listId, manifest)
-            count = manifest.getJSONArray("files").length()
+            // The guest page has no login, so it can only read files shared by link. Share just
+            // these files, not the folder. A photo the host removed from Drive is skipped.
+            val photos = manifest.getJSONArray("files")
+            count = photos.length()
+            for (i in 0 until count) Drive.shareFile(photos.getString(i))
+            if (!Drive.shareFile(listId)) throw DriveException("Photo list is missing", 404)
             url = pickup.url(listId)
         }
         finish(op) {

@@ -1,5 +1,6 @@
 package app.grapheneos.camera.photobooth
 
+import app.grapheneos.camera.BuildConfig
 import com.google.zxing.common.BitMatrix
 import com.google.zxing.qrcode.decoder.Decoder
 import org.json.JSONObject
@@ -72,9 +73,16 @@ class PickupTest {
         assertEquals("$origin/p#$listId.$secret", Decoder().decode(matrix).text)
     }
 
+    @Test fun localHttpOnlyInDebugBuilds() {
+        for (local in listOf("http://192.168.1.50:8080", "http://10.0.0.2", "http://172.16.0.9:8080", "http://localhost:8080")) {
+            if (BuildConfig.DEBUG) assertEquals(local, PickupSettings(local, 7).origin)
+            else assertThrows(IllegalArgumentException::class.java) { PickupSettings(local, 7) }
+        }
+    }
+
     @Test fun legacyAndOriginValidation() {
         assertNull(PickupSettings("", 7).freeze(selection))
-        for (bad in listOf("http://host", "https://user@host", "$origin/p", "$origin?x", "$origin#y", "https://")) {
+        for (bad in listOf("http://host", "http://8.8.8.8", "http://172.32.0.1", "http://10.evil.example", "https://user@host", "$origin/p", "$origin?x", "$origin#y", "https://")) {
             assertThrows(IllegalArgumentException::class.java) { PickupSettings(bad, 7) }
         }
         assertThrows(IllegalArgumentException::class.java) { PickupSettings(origin, 0) }

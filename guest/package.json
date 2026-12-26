@@ -9,6 +9,7 @@
   "scripts": {
     "start": "node server.js",
     "test": "node --test test/*.test.js",
+    "dev": "node static/dev.js",
     "demo": "bash demo/build.sh",
     "rehearse": "node demo/rehearse.js",
     "check-drive": "node check-drive.js"
