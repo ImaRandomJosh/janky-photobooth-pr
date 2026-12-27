@@ -28,7 +28,7 @@ We're turning it into **Janky Photobooth**:
 - `androidxc/`: vendored, patched copies of the AndroidX EXIF classes. Don't modify them.
 
 ## Build
-- Gradle Kotlin DSL; versions are in `gradle/libs.versions.toml`. JDK toolchain 17; CI uses JDK 25 and runs `./gradlew build`.
+- Gradle Kotlin DSL; versions are in `gradle/libs.versions.toml`. JDK toolchain 17. No CI build: run `./gradlew build` locally (includes lint).
 - Build variants: `debug` (`.dev` suffix), `release`, `play`.
 - **Dependency verification is on** (`gradle/verification-metadata.xml`). After adding or changing dependencies, regenerate it with `./gradlew --write-verification-metadata sha256 build`, or the build fails.
 - Planned: change `applicationId` to `com.georgevm.janky_photobooth`. The `namespace` can stay `app.grapheneos.camera`.
