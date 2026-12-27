@@ -37,7 +37,7 @@ Fork of the GrapheneOS Camera app (runs on any Android phone) turned into a LAN-
 - Screens change with a short movement (about 0.25 s) that never delays a tap.
 - A photo stack (latest shot and count) opens a gallery of the current session; guests can delete photos or keep taking more. Swiping left/right changes photo; pinching zooms (up to 4x), and one finger then drags.
 - On a wide landscape tablet the controls sit beside the preview, so it uses the full height. Otherwise they sit below it.
-- The gallery's "Done, get our photos" button ends the session and leads to the QR code. It needs at least one photo.
+- The gallery's "Download all photos" button ends the session and leads to the QR code. It needs at least one photo.
 - Only photos taken from the tablet belong to the session. Shots taken with the phone's own shutter (operator test shots) are saved as usual but never shown in the strip or uploaded.
 
 ## Viewfinder screen (optional)

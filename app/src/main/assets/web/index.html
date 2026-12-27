@@ -61,7 +61,7 @@
       <button id="startOver" class="pill"><svg class="icon"><use href="#i-restart"/></svg>Start over</button>
       <button id="stack" hidden>
         <span id="latest"></span>
-        <span><b>Review</b><small id="count"></small></span>
+        <span><b>Review and Download</b><small id="count"></small></span>
       </button>
     </div>
   </section>
@@ -135,9 +135,9 @@
       <button class="round next" aria-label="Next photo"><svg class="icon"><use href="#i-right"/></svg></button>
     </div>
     <div class="foot">
-      <button id="delete" class="pill danger"><svg class="icon"><use href="#i-trash"/></svg>Delete photo</button>
-      <button id="more" class="pill"><svg class="icon"><use href="#i-camera"/></svg>Take more</button>
-      <button id="end" class="pill primary"><svg class="icon"><use href="#i-qr"/></svg>Done, get our photos</button>
+      <button id="delete"><svg class="icon"><use href="#i-trash"/></svg><span><b>Delete</b><small>Only this photo</small></span></button>
+      <button id="more"><svg class="icon"><use href="#i-camera"/></svg><span><b>Take more</b></span></button>
+      <button id="end"><svg class="icon"><use href="#i-download"/></svg><span><b id="endLabel"></b><small>We’re done, show our QR code</small></span></button>
     </div>
   </div>
 </div>
@@ -163,6 +163,7 @@
   <p>Another screen is showing the preview</p>
   <button id="take" class="pill primary">Show it here</button>
 </div>
+<div id="dim"></div>
 <div id="countdown" hidden></div>
 <div id="hold" hidden>Hold still…</div>
 <div id="notice" class="modal small floating" role="status" hidden></div>

@@ -76,8 +76,13 @@ function showGallery(id) {
   if (id === galleryId) return;
   galleryId = id;
   $('gallery').hidden = !id;
-  if (id) $('full').src = '/api/photos/' + id;
-  else $('full').removeAttribute('src');
+  const img = new Image(); // the old one would keep showing its photo while the next one loads
+  img.id = 'full';
+  if (id) {
+    img.style.backgroundImage = 'url("/api/photos/' + id + '/thumb")';
+    img.src = '/api/photos/' + id;
+  }
+  $('full').replaceWith(img);
 }
 
 async function refreshSession() {

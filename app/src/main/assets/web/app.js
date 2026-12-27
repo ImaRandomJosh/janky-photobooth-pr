@@ -646,13 +646,12 @@ function showPhoto(id) {
   if (changed && split) shareGallery(id);
   if (changed) {
     resetZoom();
-    $('full').src = photoUrl(id);
     setGlow(id);
   }
   syncThumbs($('viewerThumbs'), photos, 'button', showPhoto);
   const index = photos.findIndex(p => p.id === id);
-  setBeside($('before'), photos[index - 1]);
-  setBeside($('after'), photos[index + 1]);
+  placePhotos(index);
+  $('endLabel').textContent = photos.length === 1 ? 'Download photo' : 'Download all ' + photos.length + ' photos';
   $('viewerTitle').textContent = 'Photo ' + (index + 1) + ' of ' + photos.length;
   const upload = uploads[photos[index].upload] ? photos[index].upload : 'pending';
   const status = $('viewerStatus');
@@ -669,10 +668,38 @@ function showPhoto(id) {
   document.querySelectorAll('#viewer .next').forEach(b => { b.disabled = index >= photos.length - 1; });
 }
 
-/** Loads a neighbouring photo ahead of the swipe that brings it in. */
-function setBeside(img, photo) {
-  if (!photo) img.removeAttribute('src');
-  else if (img.getAttribute('src') !== photoUrl(photo.id)) img.src = photoUrl(photo.id);
+/**
+ * Puts photo `index` in the middle and loads its neighbours ahead of the swipe that brings them in.
+ * An image keeps its photo for life and moves between the three places instead: one that's given
+ * another photo would go on showing the old one until the new one has loaded. Until then, the
+ * thumbnail stands in.
+ */
+function placePhotos(index) {
+  const places = ['before', 'full', 'after'];
+  const old = places.map($);
+  const now = places.map((place, i) => {
+    const id = photos[index + i - 1]?.id || '';
+    let img = old.find(o => (o.dataset.photo || '') === id && (id || o === old[i]));
+    if (!img) {
+      img = new Image();
+      img.alt = '';
+      img.draggable = false; // a mouse drag would pick the image up instead
+      if (id) {
+        img.dataset.photo = id;
+        img.style.backgroundImage = 'url("' + photoUrl(id) + '/thumb")';
+        img.src = photoUrl(id);
+      }
+    }
+    return img;
+  });
+  if (now.every((img, i) => img === old[i])) return;
+  const box = old[0].parentElement;
+  old.forEach(img => { if (!now.includes(img)) img.remove(); });
+  now.forEach((img, i) => {
+    img.id = places[i];
+    img.className = places[i] === 'full' ? '' : 'beside';
+  });
+  box.prepend(...now);
 }
 
 /** Stops at both ends. */
@@ -698,7 +725,7 @@ function closeViewer() {
   pointers.clear();
   resetZoom();
   $('viewer').hidden = true;
-  for (const id of ['before', 'full', 'after']) $(id).removeAttribute('src');
+  placePhotos(-2); // lets go of all three
   $('viewerThumbs').replaceChildren();
 }
 
@@ -751,9 +778,11 @@ function clampZoom() {
   const w = img.clientWidth;
   const h = img.clientHeight;
   // the picture is letterboxed inside the element
-  const fit = Math.min(w / img.naturalWidth, h / img.naturalHeight) || 0;
-  const maxX = Math.max(0, (img.naturalWidth * fit * zoom.scale - w) / 2);
-  const maxY = Math.max(0, (img.naturalHeight * fit * zoom.scale - h) / 2);
+  const fullW = img.naturalWidth || w; // not loaded yet
+  const fullH = img.naturalHeight || h;
+  const fit = Math.min(w / fullW, h / fullH);
+  const maxX = Math.max(0, (fullW * fit * zoom.scale - w) / 2);
+  const maxY = Math.max(0, (fullH * fit * zoom.scale - h) / 2);
   zoom.x = Math.min(maxX, Math.max(-maxX, zoom.x));
   zoom.y = Math.min(maxY, Math.max(-maxY, zoom.y));
 }
@@ -1068,7 +1097,6 @@ const gallery = $('viewer').firstElementChild;
 gallery.onpointerdown = onPointerDown;
 gallery.onpointermove = onPointerMove;
 gallery.onpointerup = gallery.onpointercancel = onPointerUp;
-$('full').draggable = false; // a mouse drag would pick the image up instead
 $('dialogOk').onclick = () => closeDialog(true);
 $('dialogCancel').onclick = () => closeDialog(false);
 $('take').onclick = connect;
