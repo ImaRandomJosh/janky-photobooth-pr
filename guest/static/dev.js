@@ -10,6 +10,10 @@ const types = {
   'config.js': 'text/javascript', 'styles.css': 'text/css',
 }
 
+// The same headers as the deployed page.
+const { hosting } = JSON.parse(readFileSync(new URL('../firebase.json', import.meta.url), 'utf8'))
+const headers = Object.fromEntries(hosting.headers[0].headers.map(({ key, value }) => [key, value]))
+
 export function createDevServer(from = site) {
   return createServer((req, res) => {
     const path = req.url.split('?')[0].slice(1)
@@ -20,9 +24,7 @@ export function createDevServer(from = site) {
     }
     res.writeHead(200, {
       'Content-Type': types[file] + '; charset=utf-8',
-      'Cache-Control': 'no-store',
-      'X-Content-Type-Options': 'nosniff',
-      'Content-Security-Policy': "default-src 'self'; connect-src 'self' https://www.googleapis.com; img-src 'self' blob:; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+      ...headers,
     })
     res.end(readFileSync(new URL(file, from)))
   })
