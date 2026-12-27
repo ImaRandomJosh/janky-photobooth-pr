@@ -190,7 +190,10 @@ function markFilter(id) {
   });
   const name = $('filters').querySelector(`[data-id="${id}"]`)?.textContent || '';
   $('filterName').textContent = name;
-  $('filterName').hidden = id === 'none' || !name;
+  const on = id !== 'none' && !!name;
+  $('filterName').hidden = !on;
+  $('noFilter').hidden = !on; // takes the heading's place
+  $('filterCard').classList.toggle('on', on);
 }
 
 function toggleFilters(open) {
@@ -267,7 +270,7 @@ function setPhase(next) {
   phase = next;
   timerButtons.forEach(b => { b.disabled = next !== 'idle'; });
   filterButtons().forEach(b => { b.disabled = next !== 'idle'; });
-  $('filterBtn').disabled = next !== 'idle';
+  $('filterBtn').disabled = $('noFilter').disabled = next !== 'idle';
   if (next !== 'idle') toggleFilters(false);
   $('end').disabled = next !== 'idle';
   $('startOver').disabled = next === 'capturing'; // a countdown just gets cancelled
@@ -1074,6 +1077,7 @@ if (window.BoothApp?.unlock) {
 timerButtons.forEach(b => { b.onclick = () => setTimer(Number(b.dataset.s)); });
 const saved = localStorage.getItem('pb.timer');
 setTimer(['0', '2', '3', '5'].includes(saved) ? Number(saved) : 3);
+$('noFilter').onclick = () => { setFilter('none'); toggleFilters(false); };
 $('filterBtn').onclick = e => { e.stopPropagation(); toggleFilters(); };
 document.addEventListener('click', e => { if (!$('filters').contains(e.target)) toggleFilters(false); });
 $('start').onclick = start;

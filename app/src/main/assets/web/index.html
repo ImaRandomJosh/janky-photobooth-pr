@@ -42,12 +42,13 @@
   <section id="welcome" class="card">
     <h1>&nbsp;</h1>
     <p>Grab your friends, take as many as you like, and leave with every photo on your phone.</p>
+    <button id="start" class="pill big"><svg class="icon"><use href="#i-camera"/></svg>Start session</button>
+    <h2>How it works</h2>
     <ol>
-      <li><span class="dot coral">1</span>Take some pictures</li>
-      <li><span class="dot mint">2</span>Keep the ones you love</li>
-      <li><span class="dot">3</span>Scan the code to save them</li>
+      <li>Take some pictures</li>
+      <li>Keep the ones you love</li>
+      <li>Scan the code to save them</li>
     </ol>
-    <button id="start" class="pill primary big"><svg class="icon"><use href="#i-camera"/></svg>Start session</button>
   </section>
 
   <section id="dock" class="card">
@@ -59,6 +60,7 @@
     </div>
     <div id="filterCard" hidden>
       <h2>Try a filter</h2>
+      <button id="noFilter" hidden><svg class="icon"><use href="#i-close"/></svg>Remove filter</button>
       <div id="quick" role="group" aria-label="Popular filters"></div>
       <button id="filterBtn" aria-haspopup="true" aria-expanded="false"><svg class="icon"><use href="#i-filter"/></svg><span class="label">All filters</span><b id="filterName" hidden></b></button>
     </div>
