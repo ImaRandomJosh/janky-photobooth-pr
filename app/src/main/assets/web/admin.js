@@ -102,11 +102,11 @@ let driveRequest = 0; // an older reply must not overwrite a newer one
 
 function showDrive(d) {
   $('drive').hidden = false;
-  $('driveError').textContent = d.error || '';
+  $('driveError').textContent = d.error || d.problemText || '';
   $('driveForm').hidden = d.state !== 'disconnected';
   $('drivePending').hidden = d.state !== 'pending';
   $('driveConnected').hidden = d.state !== 'connected';
-  $('driveSummary').textContent = d.state === 'connected' ? 'Connected' : d.state === 'pending' ? 'Waiting for your code' : 'Not connected';
+  $('driveSummary').textContent = d.state === 'connected' ? (d.problem ? 'Needs fixing' : 'Connected') : d.state === 'pending' ? 'Waiting for your code' : 'Not connected';
   if (d.state !== 'connected') $('driveCard').open = true;
   if (!d.hasSecret) $('driveClient').open = true;
   // don't overwrite what's being typed
@@ -167,7 +167,7 @@ $('driveForm').onsubmit = async e => {
 $('cancelConnect').onclick = () => driveAction($('cancelConnect'), 'POST', '/cancel');
 $('checkFolder').onclick = () => driveAction($('checkFolder'), 'POST', '/folder');
 $('disconnect').onclick = () => {
-  if (confirm('Disconnect Google Drive?')) driveAction($('disconnect'), 'DELETE', '');
+  if (confirm('Disconnect Google Drive on this phone? New photos wait here until you connect it again.')) driveAction($('disconnect'), 'DELETE', '');
 };
 
 function showFrame(frame) {

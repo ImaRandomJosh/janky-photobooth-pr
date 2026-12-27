@@ -177,6 +177,7 @@ class PhotoboothServer(private val context: Context, port: Int) : NanoHTTPD(port
         post("/api/admin/drive/connect", Role.ADMIN, ::connectDrive),
         post("/api/admin/drive/cancel", Role.ADMIN) { Drive.cancel(); json(Drive.toJson()) },
         post("/api/admin/drive/folder", Role.ADMIN) { drive { Drive.finishSetup() } },
+        post("/api/admin/drive/check", Role.ADMIN) { drive { Drive.check(now = true) } },
         delete("/api/admin/drive", Role.ADMIN) { drive { Drive.disconnect() } },
 
         // "overlay" is the photo frame; /api/frame.jpg is a frame of the video stream
@@ -736,6 +737,8 @@ class PhotoboothServer(private val context: Context, port: Int) : NanoHTTPD(port
             put("session", PhotoboothSession.summaryJson())
             put("upload", UploadQueue.statusJson())
             put("driveConnected", Drive.isConnected())
+            put("driveProblem", Drive.problem() ?: JSONObject.NULL)
+            put("driveChecked", Drive.isChecked())
             put("tabletConnected", PhotoboothSetup.tabletConnected)
             put("headline", Headline.text)
             put("slideshow", Slideshow.enabled)

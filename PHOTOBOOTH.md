@@ -52,6 +52,7 @@ Fork of the GrapheneOS Camera app (runs on any Android phone) turned into a LAN-
 ## Status page (`/status.html`)
 - The host and status pages share their own calm look (`host.css`: colours, type, spacing) and one health indicator (`dial.js`), used at two sizes.
 - A circle, green or red, with a tick or the number of things to fix, and around it a ring with one piece per part. Below it, what's broken comes first, each with a "Fix this" button: Google's sign-in from start to finish, connecting the tablet, retrying uploads (also those given up on), or short steps. It notices by itself when it's fixed. Then what works, and a list of what happened. While it's open it makes a sound and buzzes when something breaks or recovers; the host can turn that off.
+- Google Drive counts as working only if Google has just said so: the phone makes a real request every 30 s. It turns red at once if Google refuses or the account is full, and after 75 s without an answer.
 - `boothParts()` in `health.js` decides what counts as a problem, for this page, the host page and the dot on the tablet's lock.
 
 ## Keeping it running unattended
@@ -136,7 +137,7 @@ Fork of the GrapheneOS Camera app (runs on any Android phone) turned into a LAN-
 - OAuth **device code flow**: the admin page shows a code, which the admin enters at google.com/device. No Play Services needed.
 - Scope: `drive.file`, so the app creates and owns the root `Photobooth` folder itself.
 - The OAuth client ID and secret ("TVs and Limited Input devices" client) are entered once on the admin page and stored on the phone. They are never committed to the repo.
-- The phone stores the refresh token in private SharedPreferences excluded from backups. **Disconnect** requests revocation. Access can also be revoked from the Google account.
+- The phone stores the refresh token in private SharedPreferences excluded from backups. **Disconnect** only forgets this phone's sign-in. It doesn't revoke it, because Google then signs out every phone with the same account and client. To end all access, remove it in the Google account.
 - For a rehearsal, enable the **Google Drive API**, configure the OAuth consent screen, leave the app in **Testing**, add the operator as a test user and create the device client. Only the operator signs in.
 - Google [expires Drive authorizations after seven days in Testing](https://support.google.com/cloud/answer/15549945?hl=en). Reconnect before an event and check a fresh upload. Guest links expire independently of the operator's sign-in.
 - Sign-in finishes on the phone even if the admin page is closed. A restart of the app before approval means starting again.
