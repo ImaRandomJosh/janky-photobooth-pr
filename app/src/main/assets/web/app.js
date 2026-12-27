@@ -61,7 +61,10 @@ function showAway(text) {
 }
 
 function showHeadline(text) {
-  for (const h of document.querySelectorAll('#welcome h1, #slides h1')) if (h.textContent !== text) h.textContent = text;
+  for (const h of document.querySelectorAll('#welcome h1, #slides h1')) {
+    if (h.textContent !== text) h.textContent = text;
+    h.classList.toggle('long', text.length > 22);
+  }
 }
 
 async function poll() {
