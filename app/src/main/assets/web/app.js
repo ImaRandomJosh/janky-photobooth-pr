@@ -133,33 +133,19 @@ let filterId = null;
 function showFilters(list, current) {
   const box = $('filters');
   if (!list) return;
-  $('filterBtn').hidden = !list.length;
+  $('filterCard').hidden = !list.length;
   if (!list.length) {
     filterList = '';
     box.hidden = true;
     return;
   }
-  const name = (list.find(f => f.id === current) || list[0]).name;
-  $('filterName').textContent = name;
-  $('filterBtn').title = 'Filter: ' + name;
   const key = list.map(f => f.id).join();
   if (key !== filterList) {
     filterList = key;
     let group = '';
     box.replaceChildren(...list.flatMap(f => {
-      const b = document.createElement('button');
-      if (f.id !== 'none') {
-        const picture = new Image(); // what it does, on a drawn guest
-        picture.src = '/filters/' + f.id + '.webp';
-        picture.alt = '';
-        b.append(picture);
-      }
-      const name = document.createElement('span');
-      name.textContent = f.id === 'none' ? 'No filter' : f.name;
-      b.append(name);
-      b.dataset.id = f.id;
+      const b = filterButton(f);
       b.setAttribute('role', 'radio');
-      b.onclick = () => setFilter(f.id);
       if (!f.group || f.group === group) return b;
       group = f.group;
       const heading = document.createElement('h2');
@@ -167,14 +153,44 @@ function showFilters(list, current) {
       heading.append(group);
       return [heading, b];
     }));
+    $('quick').replaceChildren(...Object.keys(QUICK).filter(id => list.some(f => f.id === id)).map(id => filterButton({id, name: QUICK[id]})));
   }
-  filterId = current;
-  box.querySelectorAll('button').forEach(b => {
-    const on = b.dataset.id === current;
+  markFilter(current);
+  filterButtons().forEach(b => { b.disabled = phase !== 'idle'; });
+}
+
+/** The ones on the camera screen itself, a taste of each section, with names that fit there. */
+const QUICK = {flowers: 'Flowers', rings: 'Rings', dreamy: 'Dreamy', hearts: 'Hearts', golden: 'Golden', hat: 'Party hat'};
+const filterButtons = () => document.querySelectorAll('#filters button, #quick button');
+
+/** A picture of what the filter does, on a drawn guest, and its name. */
+function filterButton(f) {
+  const b = document.createElement('button');
+  if (f.id !== 'none') {
+    const picture = new Image();
+    picture.src = '/filters/' + f.id + '.webp';
+    picture.alt = '';
+    b.append(picture);
+  }
+  const name = document.createElement('span');
+  name.textContent = f.id === 'none' ? 'No filter' : f.name;
+  b.append(name);
+  b.dataset.id = f.id;
+  // on the camera screen, a second tap takes it off again
+  b.onclick = () => setFilter(f.id === filterId && b.parentElement.id === 'quick' ? 'none' : f.id);
+  return b;
+}
+
+function markFilter(id) {
+  filterId = id;
+  filterButtons().forEach(b => {
+    const on = b.dataset.id === id;
     b.classList.toggle('selected', on);
-    b.setAttribute('aria-checked', on);
-    b.disabled = phase !== 'idle';
+    b.setAttribute(b.parentElement.id === 'quick' ? 'aria-pressed' : 'aria-checked', on);
   });
+  const name = $('filters').querySelector(`[data-id="${id}"]`)?.textContent || '';
+  $('filterName').textContent = name;
+  $('filterName').hidden = id === 'none' || !name;
 }
 
 function toggleFilters(open) {
@@ -185,15 +201,7 @@ function toggleFilters(open) {
 
 async function setFilter(id) {
   if (phase !== 'idle' || id === filterId) return;
-  if (await send('POST', '/api/filter/' + id, 'Could not change the filter')) {
-    filterId = id;
-    $('filterName').textContent = filterList ? ($('filters').querySelector(`[data-id="${id}"]`)?.textContent || '') : '';
-    document.querySelectorAll('#filters button').forEach(b => {
-      const on = b.dataset.id === id;
-      b.classList.toggle('selected', on);
-      b.setAttribute('aria-checked', on);
-    });
-  }
+  if (await send('POST', '/api/filter/' + id, 'Could not change the filter')) markFilter(id);
 }
 
 // ---- helpers ----
@@ -258,7 +266,7 @@ function setTimer(seconds) {
 function setPhase(next) {
   phase = next;
   timerButtons.forEach(b => { b.disabled = next !== 'idle'; });
-  document.querySelectorAll('#filters button').forEach(b => { b.disabled = next !== 'idle'; });
+  filterButtons().forEach(b => { b.disabled = next !== 'idle'; });
   $('filterBtn').disabled = next !== 'idle';
   if (next !== 'idle') toggleFilters(false);
   $('end').disabled = next !== 'idle';

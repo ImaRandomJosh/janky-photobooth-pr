@@ -83,15 +83,20 @@ body[data-screen=booth] #camera { grid-template-columns: minmax(0, 1fr); grid-te
 #filterBtn[aria-expanded=true] b { color: inherit; border-color: currentColor; }
 #filterBtn .icon { width: 24px; height: 24px; }
 #filterBtn[aria-expanded=true] { background: var(--secondary); color: var(--on-secondary); }
+/* on a wide screen, a few filters are out in the open. Elsewhere it's just the button to all of them. */
+#filterCard h2, #quick { display: none; }
+#filterBtn { border-color: var(--primary); }
+#filterBtn .icon { color: var(--primary); }
+#filterBtn[aria-expanded=true] .icon { color: inherit; }
 /* sections of pictures: what each filter does, under a heading */
 #filters { position: absolute; z-index: 5; left: 0; bottom: calc(100% + 12px); display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; width: min(560px, 100%); max-height: 48vh; overflow-y: auto; padding: 12px; box-sizing: border-box; background: var(--high); border: 1px solid var(--outline-variant); border-radius: 20px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4); }
 #filters[hidden] { display: none; }
 #filters h2 { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; margin: 8px 4px 0; font-size: 19px; line-height: 26px; }
 #filters h2 .icon { width: 22px; height: 22px; color: var(--primary); }
-#filters button { flex-direction: column; gap: 5px; min-width: 0; min-height: 0; padding: 5px 5px 8px; border-radius: 18px; font-size: 13px; line-height: 16px; }
-#filters img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 14px; background: var(--low); }
+#filters button, #quick button { flex-direction: column; gap: 5px; min-width: 0; min-height: 0; padding: 5px 5px 8px; border-radius: 18px; font-size: 13px; line-height: 16px; }
+#filters img, #quick img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 14px; background: var(--low); }
 #filters button[data-id=none] { grid-column: 1 / -1; flex-direction: row; justify-content: center; min-height: 52px; padding: 4px; font-size: 16px; }
-#filters button.selected { background: var(--secondary); border-color: var(--secondary); color: var(--on-secondary); }
+#filters button.selected, #quick button.selected { background: var(--secondary); border-color: var(--secondary); color: var(--on-secondary); }
 #timer { justify-self: start; display: flex; align-items: center; gap: 4px; }
 #timer span { margin-right: 8px; font-size: 15px; color: var(--variant); }
 #timer button { min-width: 64px; min-height: 64px; padding: 0 14px; border-color: transparent; font-size: 17px; font-variant-numeric: tabular-nums; }
@@ -215,6 +220,8 @@ figcaption.partial { color: var(--error); }
 body:has(#countdown:not([hidden]), #hold:not([hidden])) #dim { opacity: 1; }
 #countdown { position: fixed; inset: 0; z-index: 3; display: flex; align-items: center; justify-content: center; font: 700 40vh/1 var(--display); font-variant-numeric: tabular-nums; color: #fff; text-shadow: 0 0 32px rgba(0, 0, 0, 0.8); pointer-events: none; }
 #flash { position: fixed; inset: 0; z-index: 5; background: #fff; opacity: 0; pointer-events: none; }
+@keyframes pop { from { opacity: 0; scale: 0.7; } }
+@media (prefers-reduced-motion: reduce) { #quick button { animation: none !important; } }
 #flash.on { animation: flash 300ms ease-out; }
 @keyframes flash { from { opacity: 0.9; } to { opacity: 0; } }
 
@@ -248,7 +255,7 @@ body.booth > .scrim[hidden], #slides[hidden], #away[hidden] { opacity: 0; pointe
   #viewer #end { grid-column: 1 / -1; grid-row: 1; justify-content: center; }
   #viewer .foot button { min-height: 64px; padding: 8px 14px; gap: 10px; }
   #dock { grid-template-columns: 1fr; }
-  #tools, #actions { justify-self: center; justify-content: center; } 
+  #tools, #actions { justify-self: center; justify-content: center; }
 }
 
 /* A wide tablet: the controls move beside the preview, so it gets the full height. */
@@ -262,9 +269,18 @@ body.booth > .scrim[hidden], #slides[hidden], #away[hidden] { opacity: 0; pointe
   body:not(.split) #dock { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr auto; margin-top: 64px; padding: 20px; border-radius: 28px; background: rgba(33, 31, 31, 0.78); }
   body:not(.split):has(#fullscreen[hidden]) #dock { margin-top: 0; }
   body:not(.split) #tools { justify-self: stretch; flex-direction: column; align-items: stretch; flex-wrap: nowrap; gap: 16px; }
+  body:not(.split) #filterCard { padding: 14px 12px 12px; border: 1px solid rgba(255, 180, 164, 0.45); border-radius: 22px; background: rgba(255, 180, 164, 0.09); }
+  body:not(.split) #filterCard[hidden] { display: none; }
+  body:not(.split) #filterCard h2 { display: block; margin: 0 4px 10px; font-size: 22px; line-height: 26px; color: var(--primary); }
+  body:not(.split) #quick { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  body:not(.split) #quick button { padding: 4px 2px 6px; border-radius: 16px; font-size: 13px; line-height: 16px; white-space: nowrap; animation: pop 420ms cubic-bezier(0.2, 0.9, 0.3, 1.2) backwards; }
+  body:not(.split) #quick button:nth-child(2) { animation-delay: 60ms; } body:not(.split) #quick button:nth-child(3) { animation-delay: 120ms; }
+  body:not(.split) #quick button:nth-child(4) { animation-delay: 180ms; } body:not(.split) #quick button:nth-child(5) { animation-delay: 240ms; } body:not(.split) #quick button:nth-child(6) { animation-delay: 300ms; }
+  body:not(.split) #quick img { width: calc(100% - 4px); border-radius: 12px; }
+  body:not(.split) #filterBtn { width: 100%; min-height: 52px; margin-top: 8px; padding: 0 12px; border-color: transparent; font-size: 16px; }
   body:not(.split) #timer { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
   body:not(.split) #timer span { grid-column: 1 / -1; margin: 0 0 4px; }
-  body:not(.split) #timer button { min-width: 0; min-height: 60px; padding: 0; }
+  body:not(.split) #timer button { min-width: 0; min-height: 56px; padding: 0; }
   body:not(.split) #viewerThumbs .thumb { width: 116px; height: 84px; }
   body:not(.split) #filters button { font-size: 15px; line-height: 18px; }
   body:not(.split) #filters img { aspect-ratio: 1.12; }
@@ -274,6 +290,18 @@ body.booth > .scrim[hidden], #slides[hidden], #away[hidden] { opacity: 0; pointe
   body:not(.split) #capture .icon { width: 46px; height: 46px; }
   body:not(.split) #actions { justify-self: stretch; flex-direction: column-reverse; align-items: stretch; }
   body:not(.split) #stack { justify-content: flex-start; }
+}
+
+@media (orientation: landscape) and (min-width: 1000px) and (min-height: 600px) and (max-height: 859px) {
+  body:not(.split) #quick button:nth-child(n + 4) { display: none; }
+  body:not(.split) #capture { width: 112px; height: 112px; }
+  body:not(.split) #dock { gap: 10px; }
+}
+@media (orientation: landscape) and (min-width: 1000px) and (min-height: 600px) and (max-height: 719px) {
+  body:not(.split) #filterCard { padding: 0; border: 0; background: none; }
+  body:not(.split) #filterCard h2, body:not(.split) #quick { display: none; }
+  body:not(.split) #filterBtn { margin: 0; border-color: var(--primary); }
+  body:not(.split) #capture { width: 88px; height: 88px; }
 }
 
 /* A blurred copy of the photo (--glow, set in app.js) instead of black around it. */

@@ -124,6 +124,7 @@ Fork of the GrapheneOS Camera app (runs on any Android phone) turned into a LAN-
 - Each look is defined once (colour matrix, brightness curve, soft focus, tint by brightness, glow, coloured lights, vignette, grain) in `PhotoFilters.kt`. The tablet stream applies it to each frame (`LiveFilter`, in YUV); saved photos get it at full resolution (`FilterRender`). The phone's own screen doesn't show it.
 - The filter in effect when the photo is saved is used. Like a frame, it makes an edited copy: the phone keeps the original, and the session gallery and Drive get the copy. The frame goes on top of the filter.
 - Admin page: "Allow filters" switch (on by default). Off hides the picker and makes every preview frame and photo Original.
+- On a wide tablet, six of them are on the camera screen itself under "Try a filter". A second tap takes it off.
 - The picker shows what each filter does on a drawn guest (`assets/web/filters/`). The pretty ones also brighten the photo slightly. Each new session starts with Original.
 - The picker is disabled during a countdown or capture. If filtering fails, the unfiltered photo is used.
 - Grain differs frame to frame and is sized relative to the image, so the photo's grain won't match the preview pixel for pixel.

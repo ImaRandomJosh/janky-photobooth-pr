@@ -57,7 +57,11 @@
       <span>Timer</span>
       <button data-s="0">Off</button><button data-s="2">2s</button><button data-s="3">3s</button><button data-s="5">5s</button>
     </div>
-    <button id="filterBtn" aria-haspopup="true" aria-expanded="false"><svg class="icon"><use href="#i-filter"/></svg><span class="label">Filters</span><b id="filterName">Original</b></button>
+    <div id="filterCard" hidden>
+      <h2>Try a filter</h2>
+      <div id="quick" role="group" aria-label="Popular filters"></div>
+      <button id="filterBtn" aria-haspopup="true" aria-expanded="false"><svg class="icon"><use href="#i-filter"/></svg><span class="label">All filters</span><b id="filterName" hidden></b></button>
+    </div>
     </div>
     <div id="shutter"><button id="capture" aria-label="Take photo"><svg class="icon"><use href="#i-camera"/></svg></button><span aria-hidden="true">Tap to take a photo</span></div>
     <div id="actions">
