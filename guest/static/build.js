@@ -10,10 +10,9 @@ export function build(key = process.env.DRIVE_API_KEY?.trim(), out = site) {
   }
   rmSync(out, { recursive: true, force: true })
   mkdirSync(out, { recursive: true })
-  for (const file of ['index.html', 'app.js', 'styles.css']) {
+  for (const file of ['index.html', 'app.js', 'data.js', 'styles.css']) {
     copyFileSync(new URL('../public/' + file, import.meta.url), new URL(file, out))
   }
-  copyFileSync(new URL('data.js', import.meta.url), new URL('data.js', out))
   writeFileSync(new URL('config.js', out), 'export const driveApiKey = ' + JSON.stringify(key) + '\n')
 }
 

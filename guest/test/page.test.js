@@ -2,13 +2,12 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { JSDOM } from 'jsdom'
-import { key } from '../demo/fixture.js'
+import { key, listId, manifest, site } from './fixture.js'
 
 const html = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8')
-let serial = 0
 const settle = () => new Promise(resolve => setImmediate(resolve))
 
-// Exercise the production UI and HTTP adapter with simulated OS actions. No device permissions here.
+// Exercise the production UI and Drive loader with simulated OS actions. No device permissions here.
 async function phone(t, { ios = false, count = 4, response = 200, fail, share, canShare } = {}) {
   const dom = new JSDOM(html, { url: 'https://booth.example/p#' + key })
   const { window } = dom
@@ -16,7 +15,10 @@ async function phone(t, { ios = false, count = 4, response = 200, fail, share, c
   const sent = []
   const downloads = []
   const requests = []
-  const names = Array.from({ length: count }, (_, i) => 'test-' + i + '.jpg')
+  const names = Array.from({ length: count }, (_, i) =>
+    'photobooth-' + Date.parse(manifest.expiresAt).toString(36) + '-' + String(i + 1).padStart(2, '0') + '.jpg')
+  const files = names.map((_, i) => 'test_photo_' + i)
+  t.mock.method(console, 'error', () => {})
   window.HTMLImageElement.prototype.decode = async () => {}
   window.HTMLElement.prototype.scrollIntoView = () => {}
   window.HTMLAnchorElement.prototype.click = function () { downloads.push(this.download) }
@@ -28,7 +30,7 @@ async function phone(t, { ios = false, count = 4, response = 200, fail, share, c
     },
     fetch: async (url, options) => {
       requests.push({ url, options })
-      if (url === '/api/set') return Response.json({ count, filenames: names }, { status: response })
+      if (url.includes('/' + listId + '?')) return Response.json({ ...manifest, files }, { status: response })
       if (fail?.(url)) return new Response('', { status: 503 })
       return new Response(new Uint8Array([255, 216, 255, 217]), { headers: { 'Content-Type': 'image/jpeg' } })
     },
@@ -42,7 +44,7 @@ async function phone(t, { ios = false, count = 4, response = 200, fail, share, c
     })
   }
   t.after(() => window.close())
-  await import('../public/app.js?case=' + ++serial)
+  await import(new URL('app.js', site(t)))
   await settle()
   return { $, downloads, requests, names, sent }
 }
@@ -51,8 +53,7 @@ test('iPhone receives all four JPEG Files on the tap, with no extra text or URL'
   const { $, requests, sent, names } = await phone(t, { ios: true })
   assert.equal(requests.length, 5)
   for (const { url, options } of requests) {
-    assert.equal(options.headers.Authorization, 'Bearer ' + key)
-    assert.ok(!url.includes(key))
+    assert.ok(!url.includes(key.split('.')[1]))
     assert.equal(options.cache, 'no-store')
   }
   assert.equal($('#guide').hidden, false)
@@ -118,20 +119,20 @@ test('iPhone guide tracks the current selection, including the last single photo
 
 test('network retry fetches only the missing file', async t => {
   let offline = true
-  const { $, requests, downloads, names } = await phone(t, { fail: url => offline && url.endsWith('/2') })
+  const { $, requests, downloads, names } = await phone(t, { fail: url => offline && url.includes('/test_photo_2?') })
   assert.equal($('#save span').textContent, 'Retry missing photos')
   assert.equal($('#singles').childElementCount, 3)
   offline = false
   $('#save').click()
   await settle()
   assert.equal(requests.length, 6)
-  assert.equal(requests.at(-1).url, '/api/photos/2')
+  assert.match(requests.at(-1).url, /\/test_photo_2\?/)
   $('#save').click()
   assert.deepEqual(downloads, names)
 })
 
 test('an open photo steps to the next ones, across groups, and closes', async t => {
-  const { $, sent } = await phone(t, { ios: true, count: 7 })
+  const { $, sent, names } = await phone(t, { ios: true, count: 7 })
   const dialog = $('dialog')
   dialog.showModal = () => { dialog.open = true }
   dialog.close = () => { dialog.open = false; dialog.onclose() }
@@ -146,7 +147,7 @@ test('an open photo steps to the next ones, across groups, and closes', async t 
   assert.equal($('#photo-title').textContent, 'Photo 7 of 7')
   assert.ok($('#forward').hidden)
   $('#single').click()
-  assert.deepEqual(sent[0].files.map(file => file.name), ['test-6.jpg'])
+  assert.deepEqual(sent[0].files.map(file => file.name), [names[6]])
   $('#back').click()
   await slid()
   assert.equal($('#photo-title').textContent, 'Photo 6 of 7')

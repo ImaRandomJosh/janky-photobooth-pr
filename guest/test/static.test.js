@@ -1,26 +1,13 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
-import { pathToFileURL } from 'node:url'
+import { readFileSync } from 'node:fs'
 import { build } from '../static/build.js'
 import { createDevServer } from '../static/dev.js'
-import { key, listId, manifest } from '../demo/fixture.js'
+import { apiKey, key, listId, manifest, site } from './fixture.js'
 
-const apiKey = 'test-api-key'
-let serial = 0
 const originals = Object.fromEntries(['location', 'fetch'].map(name =>
   [name, Object.getOwnPropertyDescriptor(globalThis, name)]))
-
-function site(t) {
-  const dir = mkdtempSync(join(tmpdir(), 'guest-site-'))
-  t.after(() => rmSync(dir, { recursive: true, force: true }))
-  const out = pathToFileURL(dir + '/site/')
-  build(apiKey, out)
-  return out
-}
 
 async function page(t, { hash = key, list = manifest, status = 200 } = {}) {
   const requests = []
@@ -36,7 +23,7 @@ async function page(t, { hash = key, list = manifest, status = 200 } = {}) {
     return new Response(new Uint8Array([255, 216, 255]), { headers: { 'Content-Type': 'image/jpeg' } })
   })
   t.mock.method(console, 'error', () => {})
-  const data = await import(new URL('data.js?case=' + ++serial, site(t)))
+  const data = await import(new URL('data.js', site(t)))
   return { data, requests }
 }
 
