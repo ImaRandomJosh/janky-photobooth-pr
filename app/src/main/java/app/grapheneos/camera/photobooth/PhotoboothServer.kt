@@ -76,6 +76,7 @@ class PhotoboothServer(private val context: Context, port: Int) : NanoHTTPD(port
         // public: the login page uses them too
         get("/filters/([a-z]+)\\.webp", null) { filterPicture(it.match.groupValues[1]) },
         get("/fonts/(outfit|inter|jetbrains-mono)\\.woff2", null) { font(it.match.groupValues[1]) },
+        get("/fonts/instrument-serif-italic\\.ttf", null) { asset("web/fonts/instrument-serif-italic.ttf", "font/ttf") },
         post("/api/login", null, ::login),
 
         page("/|/index\\.html", Role.GUEST, "index.html"),

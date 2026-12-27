@@ -1,6 +1,7 @@
 /* Tokens: docs/design/design-system.md. Shared by the controller, login and admin pages. */
 @font-face { font-family: 'Outfit'; src: url(/fonts/outfit.woff2) format('woff2'); font-weight: 600 700; font-display: swap; }
 @font-face { font-family: 'Inter'; src: url(/fonts/inter.woff2) format('woff2'); font-weight: 400 700; font-display: swap; }
+@font-face { font-family: 'Instrument Serif'; src: url(/fonts/instrument-serif-italic.ttf) format('truetype'); font-style: italic; font-weight: 400; font-display: swap; }
 @font-face { font-family: 'JetBrains Mono'; src: url(/fonts/jetbrains-mono.woff2) format('woff2'); font-weight: 500; font-display: swap; }
 
 :root {
@@ -66,13 +67,12 @@ body[data-screen=welcome] #dock, body[data-screen=booth] #welcome { display: non
 /* The welcome screen: the live picture fills it like a mirror, with one thing to tap. The steps are
    only text, so they have to look like it. */
 #welcome { display: flex; flex-direction: column; align-items: center; text-align: center; color: #fff; }
-#welcome h1 { font-size: clamp(44px, 7.4vw, 110px); line-height: 1; font-weight: 700; letter-spacing: -0.025em; text-wrap: balance; text-shadow: 0 4px 40px rgba(0, 0, 0, 0.45); }
-#welcome h1.long { font-size: clamp(34px, 5vw, 76px); line-height: 1.08; }
-#start { gap: 16px; min-height: clamp(76px, 11vh, 108px); margin: clamp(18px, 2.6vh, 26px) 0 clamp(18px, 2.6vh, 26px); padding: 0 clamp(48px, 5.4vw, 84px); background: var(--primary-container); border: 0; color: #fff; font: 700 clamp(28px, 3vw, 44px)/1 var(--display); letter-spacing: -0.01em; animation: invite 2.8s ease-out infinite; }
-#start .icon { width: 1.05em; height: 1.05em; }
+#welcome h1 { font: italic 400 clamp(56px, 9vw, 134px)/1 'Instrument Serif', serif; letter-spacing: -0.02em; text-wrap: balance; text-shadow: 0 4px 40px rgba(0, 0, 0, 0.45); }
+#welcome h1.long { font-size: clamp(42px, 6.2vw, 92px); line-height: 1.05; }
+#start { min-height: clamp(68px, 9.6vh, 92px); margin: clamp(16px, 2.4vh, 24px) 0; padding: 0 clamp(52px, 5vw, 78px); background: #fffaf5; border: 0; color: #2a1a1c; font: 500 clamp(26px, 2.3vw, 34px)/1 var(--body); box-shadow: 0 8px 40px rgba(0, 0, 0, 0.3); animation: glow 2.8s ease-out infinite; }
 #welcome ol { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 36px; margin: 0; padding: 0; list-style: none; font-size: clamp(15px, 1.35vw, 19px); line-height: 26px; font-weight: 500; color: rgba(255, 255, 255, 0.86); }
 #welcome li { display: flex; align-items: center; gap: 10px; }
-#welcome li .icon { width: 1.2em; height: 1.2em; color: var(--primary); }
+#welcome li .icon { width: 1.2em; height: 1.2em; opacity: 0.8; }
 .dot { display: flex; align-items: center; justify-content: center; width: 34px; height: 34px; flex: none; border-radius: 50%; background: var(--highest); border: 1px solid var(--outline-variant); }
 .dot.coral { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
 .dot.mint { background: var(--secondary); border-color: var(--secondary); color: var(--on-secondary); }
@@ -120,6 +120,7 @@ body[data-screen=booth] #camera { grid-template-columns: minmax(0, 1fr); grid-te
 #shutter { display: flex; flex-direction: column; align-items: center; gap: 14px; }
 #shutter span { display: none; font: 600 17px/22px var(--display); }
 #capture:not(:disabled):not(.unavailable) { animation: invite 2.8s ease-out infinite; }
+@keyframes glow { 0% { outline: 0 solid rgba(255, 250, 245, 0.4); } 70%, 100% { outline: 18px solid rgba(255, 250, 245, 0); } }
 @keyframes invite { 0% { outline: 0 solid rgba(241, 99, 69, 0.55); } 70%, 100% { outline: 22px solid rgba(241, 99, 69, 0); } }
 @media (prefers-reduced-motion: reduce) { #capture, #start { animation: none !important; } }
 #capture.unavailable { filter: grayscale(1); opacity: 0.6; }
@@ -397,8 +398,8 @@ body.view #fullscreen { position: fixed; top: 16px; right: 16px; z-index: 2; }
 .print img { max-width: 92%; max-height: 88%; box-sizing: border-box; border: 14px solid #fffdf8; border-bottom-width: 54px; border-radius: 4px; box-shadow: 0 18px 50px rgba(0, 0, 0, 0.5); }
 .print:not(:last-child) img { filter: brightness(0.72); transition: filter 800ms; }
 #slides .words { position: absolute; left: 5vw; top: 50%; translate: 0 -50%; width: 32vw; }
-#slides h1 { font-size: clamp(40px, 5vw, 76px); line-height: 1.06; font-weight: 700; letter-spacing: -1px; margin-bottom: 36px; text-shadow: 0 2px 24px rgba(0, 0, 0, 0.5); }
-#slides .pill { display: inline-flex; align-items: center; justify-content: center; gap: 12px; box-sizing: border-box; width: auto; min-height: 76px; padding: 0 40px; border-radius: 9999px; font-weight: 600; font-size: 26px; background: var(--primary-container); color: #fff; animation: breathe 2.6s ease-in-out infinite; }
+#slides h1 { font: italic 400 clamp(48px, 6vw, 92px)/1.02 'Instrument Serif', serif; letter-spacing: -0.02em; margin-bottom: 36px; text-shadow: 0 2px 24px rgba(0, 0, 0, 0.5); }
+#slides .pill { display: inline-flex; align-items: center; justify-content: center; gap: 12px; box-sizing: border-box; width: auto; min-height: 76px; padding: 0 40px; border-radius: 9999px; font-weight: 600; font-size: 26px; background: #fffaf5; color: #2a1a1c; animation: breathe 2.6s ease-in-out infinite; }
 @keyframes breathe { 50% { scale: 1.05; } }
 @media (orientation: portrait) {
   #pile { inset: 4vh 5vw 38vh; }
