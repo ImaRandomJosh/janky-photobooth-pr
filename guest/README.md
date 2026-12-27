@@ -52,16 +52,16 @@ Set it up once. Replace `photos.example.com` with your own address. It isn't sto
 1. In the [Firebase console](https://console.firebase.google.com), create a project. Open **Hosting** and choose **Get started**. Skip its command-line steps. The free Spark plan is enough.
 2. Let GitHub deploy without a stored key, in the [Google Cloud console](https://console.cloud.google.com) for that project:
    1. Enable the [IAM Service Account Credentials API](https://console.cloud.google.com/apis/library/iamcredentials.googleapis.com).
-   2. In [Service Accounts](https://console.cloud.google.com/iam-admin/serviceaccounts), create `github-guest-page` with the roles **Firebase Hosting Admin**, **API Keys Viewer** and **Service Usage Consumer**. It doesn't need a key.
+   2. In [Service Accounts](https://console.cloud.google.com/iam-admin/serviceaccounts), create an account (any name, such as `guest-page-deployer`) with the roles **Firebase Hosting Admin**, **API Keys Viewer** and **Service Usage Consumer**. It doesn't need a key.
    3. In [Workload Identity Federation](https://console.cloud.google.com/iam-admin/workload-identity-pools), create a pool named `github`. Add an **OpenID Connect (OIDC)** provider named `janky-photobooth` with the issuer `https://token.actions.githubusercontent.com` and the default audience.
    4. Map `google.subject` to `assertion.sub`, and `attribute.repository_id` to `assertion.repository_id`. Add the condition below, so only this branch can deploy. `https://api.github.com/repos/OWNER/REPO` shows the repo's `id`.
 
       ```
       assertion.repository_id=='REPO_ID' && assertion.ref=='refs/heads/feature/janky-photobooth'
       ```
-   5. On the pool's page, choose **Grant access**, then service account impersonation. Pick `github-guest-page`, and allow only identities whose `repository_id` is your repo's `id`. Skip the config file it offers.
+   5. On the pool's page, choose **Grant access**, then service account impersonation. Pick that service account, and allow only identities whose `repository_id` is your repo's `id`. Skip the config file it offers.
 3. In the same project, enable the [Google Drive API](https://console.cloud.google.com/apis/library/drive.googleapis.com). In [Credentials](https://console.cloud.google.com/apis/credentials), create an API key just for this site. Limit it to the **Google Drive API** and to the websites `https://PROJECT_ID.web.app/*` and `https://photos.example.com/*`. Anyone can read this key in the page, so these limits are what protect it.
-4. In the GitHub repo, open **Settings → Secrets and variables → Actions**. Add the API key as a secret named `DRIVE_API_KEY`. On the **Variables** tab, add `FIREBASE_PROJECT_ID`, and `FIREBASE_WORKLOAD_PROVIDER` set to `projects/PROJECT_NUMBER/locations/global/workloadIdentityPools/github/providers/janky-photobooth`. The project number is on the Google Cloud console's welcome page.
+4. In the GitHub repo, open **Settings → Secrets and variables → Actions**. Add the API key as a secret named `DRIVE_API_KEY`. On the **Variables** tab, add `FIREBASE_PROJECT_ID`, `FIREBASE_SERVICE_ACCOUNT` set to the service account's full email, and `FIREBASE_WORKLOAD_PROVIDER` set to `projects/PROJECT_NUMBER/locations/global/workloadIdentityPools/github/providers/janky-photobooth`. The project number is on the Google Cloud console's welcome page.
 5. Push the branch, or run **Deploy guest page** from the **Actions** tab.
 6. Open `https://PROJECT_ID.web.app/p`. Without a QR key it should say **Link unavailable**.
 7. In **Firebase → Hosting**, choose **Add custom domain** and enter `photos.example.com`. Add the DNS records it shows. On Cloudflare, choose **DNS only**, so Firebase can issue the HTTPS certificate. This can take up to a day.
