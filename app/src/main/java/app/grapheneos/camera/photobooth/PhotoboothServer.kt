@@ -74,6 +74,7 @@ class PhotoboothServer(private val context: Context, port: Int) : NanoHTTPD(port
         get("/host\\.css", Role.ADMIN) { asset("web/host.css", MIME_CSS) },
         script("/dial\\.js", Role.ADMIN, "dial.js"),
         // public: the login page uses them too
+        get("/filters/([a-z]+)\\.webp", null) { filterPicture(it.match.groupValues[1]) },
         get("/fonts/(outfit|inter|jetbrains-mono)\\.woff2", null) { font(it.match.groupValues[1]) },
         post("/api/login", null, ::login),
 
@@ -666,6 +667,10 @@ class PhotoboothServer(private val context: Context, port: Int) : NanoHTTPD(port
         val bytes = context.assets.open(path).use { it.readBytes() }
         return newFixedLengthResponse(Response.Status.OK, mime, bytes.inputStream(), bytes.size.toLong())
     }
+
+    /** The picker's example of what a filter does. */
+    private fun filterPicture(id: String): Response =
+        if (PhotoFilters.byId(id) == null) notFound() else asset("web/filters/$id.webp", "image/webp")
 
     private fun font(name: String): Response = asset("web/fonts/$name.woff2", "font/woff2")
         .apply { addHeader("Cache-Control", "public, max-age=31536000") }

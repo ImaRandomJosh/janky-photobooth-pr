@@ -34,6 +34,16 @@ class FaceGeometryTest {
     }
 
     @Test
+    fun crownsSitAboveTheEyes() {
+        val f = face(500f, 500f)
+        for (p in listOf(FaceGeometry.flowers(f), FaceGeometry.tiara(f), FaceGeometry.rings(f), FaceGeometry.veil(f))) {
+            assertEquals(500f, p.anchor.x, 0.01f)
+            assertTrue(p.anchor.y < f.top.y)
+            assertTrue(p.width > f.size)
+        }
+    }
+
+    @Test
     fun tiltIsClockwise() {
         val f = Face(listOf(Pt(110f, 0f), Pt(0f, 110f)) + List(6) { Pt(55f, 55f) })
         assertEquals(45f, f.tilt, 0.5f)

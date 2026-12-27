@@ -16,8 +16,11 @@ import java.io.ByteArrayOutputStream
 import kotlin.math.max
 import kotlin.math.roundToInt
 
-/** Something funny done to every face. */
-enum class Prop { PARTY_HAT, DISGUISE, BIG_HEAD, BIG_MOUTH, BUG_EYES, TINY_FACE }
+/** Something pretty or funny done to every face. */
+enum class Prop {
+    FLOWERS, RINGS, VEIL, TIARA, BUTTERFLIES, HEARTS, HEART_GLASSES,
+    PARTY_HAT, DISGUISE, BIG_MOUTH, BUG_EYES,
+}
 
 /** Finds faces with MediaPipe. Everything runs on the phone. */
 @SuppressLint("StaticFieldLeak") // the application context
@@ -90,8 +93,10 @@ object FaceProps {
         fun forWidth(w: Float) = if (w < small.width * 1.2f) small else large
     }
 
-    private val hat by lazy { Sprite("faces/hat.png") }
-    private val disguise by lazy { Sprite("faces/disguise.png") }
+    private val sprites = HashMap<String, Sprite>()
+
+    /** The preview and the saved photo come from different threads. */
+    private fun sprite(name: String) = synchronized(sprites) { sprites.getOrPut(name) { Sprite("faces/$name") } }
 
     /** The warps move a grid of this many cells each way. */
     private const val MESH = 36
@@ -114,9 +119,16 @@ object FaceProps {
         for (face in faces.sortedBy { it.size }) {
             warp(image, canvas, FaceGeometry.bulges(face, prop))
             when (prop) {
-                Prop.PARTY_HAT -> draw(canvas, hat, FaceGeometry.hat(face))
-                Prop.DISGUISE -> draw(canvas, disguise, FaceGeometry.disguise(face))
-                else -> {}
+                Prop.FLOWERS -> draw(canvas, sprite("flowers.webp"), FaceGeometry.flowers(face))
+                Prop.RINGS -> draw(canvas, sprite("rings.webp"), FaceGeometry.rings(face))
+                Prop.VEIL -> draw(canvas, sprite("veil.webp"), FaceGeometry.veil(face))
+                Prop.TIARA -> draw(canvas, sprite("tiara.webp"), FaceGeometry.tiara(face))
+                Prop.BUTTERFLIES -> draw(canvas, sprite("butterflies.webp"), FaceGeometry.butterflies(face))
+                Prop.HEARTS -> draw(canvas, sprite("hearts.webp"), FaceGeometry.hearts(face))
+                Prop.HEART_GLASSES -> draw(canvas, sprite("heartglasses.webp"), FaceGeometry.heartGlasses(face))
+                Prop.PARTY_HAT -> draw(canvas, sprite("hat.png"), FaceGeometry.hat(face))
+                Prop.DISGUISE -> draw(canvas, sprite("disguise.png"), FaceGeometry.disguise(face))
+                Prop.BIG_MOUTH, Prop.BUG_EYES -> {}
             }
         }
     }
@@ -162,10 +174,11 @@ class LiveProps {
     private var faces = emptyList<Face>()
     private var width = 0
     private var framesSinceSearch = 0
+    private var colored: Bitmap? = null
     private val out = ByteArrayOutputStream(256 * 1024)
 
-    /** [frame] must be mutable. Returns it as a JPEG. */
-    fun encode(frame: Bitmap, prop: Prop, quality: Int): ByteArray {
+    /** [frame] must be mutable. Returns it as a JPEG with the filter's colours and its [prop]. */
+    fun encode(frame: Bitmap, filter: PhotoFilter, prop: Prop, quality: Int): ByteArray {
         val now = SystemClock.elapsedRealtime()
         if (frame.width != width) { // the phone was turned
             width = frame.width
@@ -177,9 +190,14 @@ class LiveProps {
         val regions = if (search) FaceGeometry.searchRegions(frame.width, frame.height)
             else listOf(FaceGeometry.regionAround(faces, frame.width, frame.height))
         faces = FaceGeometry.follow(faces, FaceFinder.find(frame, regions), now, HOLD_MS)
-        FaceProps.draw(frame, prop, faces)
+        val image = if (filter.rgb === PhotoFilters.NONE.rgb) frame else {
+            val target = colored?.takeIf { it.width == frame.width && it.height == frame.height }
+                ?: Bitmap.createBitmap(frame.width, frame.height, Bitmap.Config.ARGB_8888).also { colored = it }
+            target.also { FilterRender.recolor(frame, filter.rgb, it) }
+        }
+        FaceProps.draw(image, prop, faces)
         out.reset()
-        frame.compress(Bitmap.CompressFormat.JPEG, quality, out)
+        image.compress(Bitmap.CompressFormat.JPEG, quality, out)
         return out.toByteArray()
     }
 

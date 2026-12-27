@@ -115,15 +115,16 @@ Fork of the GrapheneOS Camera app (runs on any Android phone) turned into a LAN-
 - If framing fails, the unframed photo is used.
 
 ## Filters
-- Face props (Party hat, Disguise, Big head, Big mouth, Bug eyes, Tiny face) follow every face in the preview and are applied to the saved photo (`FaceProps.kt`, `FaceGeometry.kt`). Idea for later: face swap.
+- The picker has three sections: **Pretty** (Flower crown, Ring bling, Veil, Tiara, Butterflies, Hearts, Heart glasses), **Lighting** (Dreamy, Golden hour, Candlelight, Rosy, Party lights, Bright, Film, Glam B&W) and **Funny** (Party hat, Disguise, Big mouth, Bug eyes).
+- The pretty and funny ones follow every face in the preview and are applied to the saved photo (`FaceProps.kt`, `FaceGeometry.kt`). Idea for later: face swap.
 - Faces are found on the phone with MediaPipe's Face Landmarker (no Play Services). Pictures never leave the phone for this, and MediaPipe's usage statistics are switched off in the manifest. If face tracking fails, the plain preview and photo are used.
 - The model, `app/src/main/assets/face_landmarker.task`, comes from Google's Face Landmarker page.
 
-- Built-in looks (Original, Dreamy, Film, B&W), picked on the tablet over the preview. One choice for the whole booth; the phone is the source of truth and every tablet shows it.
-- Each look is defined once (colour matrix, brightness curve, tint by brightness, glow, outlines, vignette, grain) in `PhotoFilters.kt`. The tablet stream applies it to each frame (`LiveFilter`, in YUV); saved photos get it at full resolution (`FilterRender`). The phone's own screen doesn't show it.
+- Picked on the tablet over the preview. One choice for the whole booth; the phone is the source of truth and every tablet shows it.
+- Each look is defined once (colour matrix, brightness curve, soft focus, tint by brightness, glow, coloured lights, vignette, grain) in `PhotoFilters.kt`. The tablet stream applies it to each frame (`LiveFilter`, in YUV); saved photos get it at full resolution (`FilterRender`). The phone's own screen doesn't show it.
 - The filter in effect when the photo is saved is used. Like a frame, it makes an edited copy: the phone keeps the original, and the session gallery and Drive get the copy. The frame goes on top of the filter.
 - Admin page: "Allow filters" switch (on by default). Off hides the picker and makes every preview frame and photo Original.
-- The picker shows a little drawn face per filter. Each new session starts with Original.
+- The picker shows what each filter does on a drawn guest (`assets/web/filters/`). The pretty ones also brighten the photo slightly. Each new session starts with Original.
 - The picker is disabled during a countdown or capture. If filtering fails, the unfiltered photo is used.
 - Grain differs frame to frame and is sized relative to the image, so the photo's grain won't match the preview pixel for pixel.
 

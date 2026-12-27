@@ -112,6 +112,27 @@ object FaceGeometry {
         return Placement(f.top + f.up * (f.size * 0.2f), 0.5f, 0.93f, width, width / HAT_ASPECT, f.tilt + 7f)
     }
 
+    /** On the hair, just above the forehead. The numbers are where the picture's own forehead is. */
+    fun flowers(f: Face) = crown(f, 1.65f, 1200f / 560f, 0.6f, 0.12f)
+    fun tiara(f: Face) = crown(f, 1.45f, 1000f / 520f, 0.82f, 0.17f)
+    fun rings(f: Face) = crown(f, 1.65f, 1100f / 640f, 0.8f, 0.18f)
+    fun veil(f: Face) = crown(f, 3.4f, 1400f / 1500f, 0.115f, 0.18f)
+    fun butterflies(f: Face) = crown(f, 2.4f, 1200f / 900f, 0.42f, 0.15f)
+
+    /** [width] and [above] are in face sizes; [ay] is the spot that goes [above] the forehead. */
+    private fun crown(f: Face, width: Float, aspect: Float, ay: Float, above: Float) = Placement(
+        f.top + f.up * (f.size * above), 0.5f, ay, f.size * width, f.size * width / aspect, f.tilt,
+    )
+
+    /** Around the head, with the cheeks blushing. The picture's middle is the middle of the face. */
+    fun hearts(f: Face) = Placement(f.center, 0.5f, 0.5f, f.size * 2.4f, f.size * 2.4f, f.tilt)
+
+    fun heartGlasses(f: Face): Placement {
+        // on a turned head the eyes look closer together
+        val width = max((f.rightEye - f.leftEye).length, f.size * 0.36f) / 0.42f
+        return Placement(f.eyes, 0.5f, 0.5f, width, width * 0.42f, f.tilt)
+    }
+
     /** Glasses over the eyes and a moustache above the mouth, stretched to fit both. */
     fun disguise(f: Face): Placement {
         val eyesToMouth = (f.eyes - f.mouth).let { it.x * f.up.x + it.y * f.up.y }.coerceAtLeast(f.size * 0.2f)
@@ -123,16 +144,14 @@ object FaceGeometry {
     fun bulges(f: Face, prop: Prop): List<Bulge> {
         val s = f.size
         return when (prop) {
-            Prop.PARTY_HAT -> emptyList()
             Prop.DISGUISE -> listOf(Bulge(f.nose, s * 0.27f, 1f))
-            Prop.BIG_HEAD -> listOf(Bulge(f.center + f.up * (s * 0.15f), s * 1.35f, 0.75f))
             Prop.BIG_MOUTH -> listOf(Bulge(f.mouth, s * 0.62f, 1.1f))
             Prop.BUG_EYES -> {
                 // the circles must not overlap, or the nose bridge folds
                 val r = max((f.rightEye - f.leftEye).length * 0.54f, s * 0.2f)
                 listOf(Bulge(f.leftEye, r, 1.1f), Bulge(f.rightEye, r, 1.1f))
             }
-            Prop.TINY_FACE -> listOf(Bulge(f.center - f.up * (s * 0.02f), s * 0.86f, -0.52f))
+            else -> emptyList()
         }
     }
 }
