@@ -91,7 +91,7 @@ async function poll() {
 
     if (split && viewedId) shareGallery(viewedId); // keeps it up there while this stays open
     showFilters(s.filters, s.filter);
-    showMirrored(st.mirrored);
+    showMirrored(st.mirrored, st.frameMirrored);
     if (s.headline) showHeadline(s.headline);
     // the phone's app was updated: get its new pages
     if (build && s.build !== build && phase === 'idle') return location.reload();

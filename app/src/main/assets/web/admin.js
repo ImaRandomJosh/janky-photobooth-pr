@@ -170,7 +170,11 @@ $('disconnect').onclick = () => {
   if (confirm('Disconnect Google Drive on this phone? New photos wait here until you connect it again.')) driveAction($('disconnect'), 'DELETE', '');
 };
 
+let hasFrame = false;
+
 function showFrame(frame) {
+  hasFrame = !!frame;
+  showLogoRow();
   $('frameInfo').textContent = frame ? frame.width + ' × ' + frame.height + ' px' : 'No frame';
   $('framePreview').hidden = !frame;
   if (frame) $('framePreview').src = '/api/overlay/' + frame.name;
@@ -258,17 +262,30 @@ $('filtersOn').onchange = async () => {
   else $('filtersOn').checked = !on;
 };
 
-async function loadMirror() {
-  const r = await call('GET', '/api/admin/mirror');
-  if (r) $('mirrorOn').checked = (await r.json()).enabled;
+function showMirror(m) {
+  $('mirrorOn').checked = m.enabled;
+  $('logoOn').checked = m.frameReadable;
+  showLogoRow();
 }
 
-$('mirrorOn').onchange = async () => {
-  const on = $('mirrorOn').checked;
-  const r = await call('POST', '/api/admin/mirror/' + (on ? 'on' : 'off'));
-  if (r) $('mirrorOn').checked = (await r.json()).enabled;
-  else $('mirrorOn').checked = !on;
-};
+/** It only matters while the picture is mirrored and there's a frame. */
+function showLogoRow() {
+  $('logoRow').hidden = !$('mirrorOn').checked || !hasFrame;
+}
+
+async function loadMirror() {
+  const r = await call('GET', '/api/admin/mirror');
+  if (r) showMirror(await r.json());
+}
+
+for (const [id, path] of [['mirrorOn', ''], ['logoOn', 'logo/']]) {
+  $(id).onchange = async () => {
+    const on = $(id).checked;
+    const r = await call('POST', '/api/admin/mirror/' + path + (on ? 'on' : 'off'));
+    if (r) showMirror(await r.json());
+    else $(id).checked = !on;
+  };
+}
 
 if (phone) $('logout').textContent = 'Close';
 // the tablet app has no picture picker

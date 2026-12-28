@@ -111,6 +111,10 @@ class PhotoboothServer(private val context: Context, port: Int) : NanoHTTPD(port
             PreviewMirror.set(it.match.groupValues[1] == "on")
             mirrorInfo()
         },
+        post("/api/admin/mirror/logo/(on|off)", Role.ADMIN) {
+            PreviewMirror.setFrameReadable(it.match.groupValues[1] == "on")
+            mirrorInfo()
+        },
         post("/api/filter/([a-z0-9]{1,16})", Role.GUEST) {
             val f = PhotoFilters.byId(it.match.groupValues[1])
             if (f == null) {
@@ -423,7 +427,9 @@ class PhotoboothServer(private val context: Context, port: Int) : NanoHTTPD(port
         error(Response.Status.CONFLICT, e.message ?: "Google Drive failed")
     }
 
-    private fun mirrorInfo() = json(JSONObject().put("enabled", PreviewMirror.enabled))
+    private fun mirrorInfo() = json(
+        JSONObject().put("enabled", PreviewMirror.enabled).put("frameReadable", PreviewMirror.frameReadable)
+    )
 
     private fun filtersInfo() = json(JSONObject().put("enabled", PhotoFilters.enabled))
 
@@ -494,6 +500,7 @@ class PhotoboothServer(private val context: Context, port: Int) : NanoHTTPD(port
                 .put("revision", PhotoboothSession.revision)
                 .put("frame", frameJson())
                 .put("mirrored", PreviewMirror.enabled)
+                .put("frameMirrored", PreviewMirror.frameMirrored)
                 .put("cameraInForeground", PhotoboothService.cameraInForeground)
                 .put("unavailableReason", PhotoboothPreview.unavailableReason ?: JSONObject.NULL)
         )
@@ -737,6 +744,7 @@ class PhotoboothServer(private val context: Context, port: Int) : NanoHTTPD(port
                 put("width", frame?.width ?: JSONObject.NULL)
                 put("height", frame?.height ?: JSONObject.NULL)
                 put("mirrored", PreviewMirror.enabled)
+                put("frameMirrored", PreviewMirror.frameMirrored)
                 put("unavailableReason", PhotoboothPreview.unavailableReason ?: JSONObject.NULL)
             })
             put("batteryTempC", batteryTempC() ?: JSONObject.NULL)

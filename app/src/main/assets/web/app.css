@@ -348,7 +348,8 @@ body.booth[data-screen=welcome]:not(.split) main { inset: 0; }
 body.booth[data-screen=welcome]:not(.split) #camera { display: block; padding: 0; }
 body.booth[data-screen=welcome]:not(.split) #stage, body.booth[data-screen=welcome]:not(.split) #frame { position: absolute; inset: 0; width: auto; aspect-ratio: auto; border-radius: 0; }
 body.booth[data-screen=welcome]:not(.split) #frame::before { border: 0; border-radius: 0; background: linear-gradient(transparent 45%, rgba(20, 10, 12, 0.5) 68%, rgba(20, 10, 12, 0.88)); }
-body.booth[data-screen=welcome]:not(.split) :is(#live, #overlay) { object-fit: cover; }
+body.booth[data-screen=welcome]:not(.split) #live { object-fit: cover; }
+body.booth[data-screen=welcome]:not(.split) #overlay { display: none; } /* it would be cropped, and lie under the words */
 body.booth[data-screen=welcome]:not(.split) #welcome { position: absolute; z-index: 2; left: 0; right: 0; bottom: 0; padding: 0 32px clamp(24px, 3.4vh, 34px); }
 body.booth[data-screen=welcome]:not(.split) header { top: 20px; right: 20px; height: auto; padding: 0; }
 body.booth[data-screen=welcome]:not(.split) header button { background: rgba(0, 0, 0, 0.45); }

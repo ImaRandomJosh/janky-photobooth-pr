@@ -46,7 +46,7 @@ Fork of the GrapheneOS Camera app (runs on any Android phone) turned into a LAN-
 - The controller is just touch controls: start, timer, capture, end session, "Start new session", and the gallery's thumbnails, next/previous and delete. Beeps play there too.
 - The viewfinder shows what the controller is doing: the photo open in the gallery (full screen), the upload progress, and the QR code (big, with the "photograph it" tip). The controller's QR screen just says the code is on the big screen.
 - The controller repeats its open photo every poll; the viewfinder drops it after ~6 s without one, so a closed tab doesn't leave a photo up.
-- The live preview (tablet and second screen) is mirrored by default, since it faces the guests. Admin can turn it off. Saved photos are never flipped.
+- The live preview (tablet and second screen) is mirrored by default, since it faces the guests. Admin can turn it off. The photo frame isn't mirrored along with it, so a logo reads correctly; turning off "Keep the logo readable" flips the frame too. Saved photos are never flipped.
 - One viewfinder at a time (newest wins).
 
 ## Status page (`/status.html`)
