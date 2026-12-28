@@ -97,6 +97,7 @@ async function poll() {
     if (build && s.build !== build && phase === 'idle') return location.reload();
     build = s.build;
     showFrame(s.frame, st.width, st.height);
+    $('logo').hidden = !s.frame || !$('logo').width;
     misses = 0;
     showAway(s.cameraInForeground ? '' : 'Host: open the booth app on the camera phone.');
     if (s.kiosk !== kiosk) { // the tablet app pins itself; elsewhere nothing happens
@@ -372,6 +373,78 @@ async function shoot() {
     finishLook(saved);
   }
 }
+
+/**
+ * The part of the photo frame that holds its logo, in the picture's own pixels: everything on it, or
+ * the biggest piece if the frame has things all around. Null if it's one big border.
+ */
+function findLogo(img) {
+  const cell = 8, cols = 40, w = cols * cell;
+  const rows = Math.max(1, Math.round(cols * img.naturalHeight / img.naturalWidth)), h = rows * cell;
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const c = canvas.getContext('2d', {willReadFrequently: true});
+  c.drawImage(img, 0, 0, w, h);
+  const pixels = c.getImageData(0, 0, w, h).data;
+  const cells = new Map(); // what each cell of the grid holds: left, top, right, bottom, how much
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      if (pixels[(y * w + x) * 4 + 3] < 40) continue;
+      const key = (y / cell | 0) * cols + (x / cell | 0);
+      const b = cells.get(key);
+      if (b) cells.set(key, [Math.min(b[0], x), b[1], Math.max(b[2], x), y, b[4] + 1]);
+      else cells.set(key, [x, y, x, y, 1]);
+    }
+  }
+  const join = list => list.reduce((a, b) => [
+    Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3]), a[4] + b[4]]);
+  const fits = b => (b[2] - b[0]) * (b[3] - b[1]) < w * h * 0.5;
+  if (!cells.size) return null;
+  let found = join([...cells.values()]);
+  if (!fits(found)) {
+    // pieces at most one empty cell apart belong together
+    const groups = [];
+    for (const start of [...cells.keys()]) {
+      if (!cells.has(start)) continue;
+      const group = [], queue = [[start, cells.get(start)]];
+      cells.delete(start);
+      while (queue.length) {
+        const [key, b] = queue.pop();
+        group.push(b);
+        const row = key / cols | 0, col = key % cols;
+        for (let r = row - 2; r <= row + 2; r++) {
+          for (let k = Math.max(0, col - 2); k <= Math.min(cols - 1, col + 2); k++) {
+            const next = r * cols + k;
+            if (!cells.has(next)) continue;
+            queue.push([next, cells.get(next)]);
+            cells.delete(next);
+          }
+        }
+      }
+      groups.push(join(group));
+    }
+    found = groups.filter(fits).sort((a, b) => b[4] - a[4])[0];
+    if (!found) return null;
+  }
+  const sx = img.naturalWidth / w, sy = img.naturalHeight / h;
+  const x = Math.max(0, found[0] - 1) * sx, y = Math.max(0, found[1] - 1) * sy;
+  return [x, y, Math.min(w, found[2] + 2) * sx - x, Math.min(h, found[3] + 2) * sy - y];
+}
+
+/** Puts the frame's logo on the welcome screen, where the frame itself would be cropped. */
+$('overlay').onload = () => {
+  const logo = $('logo');
+  let part = null;
+  try {
+    part = findLogo($('overlay'));
+  } catch (e) { /* then there's no logo there */ }
+  const scale = part ? Math.min(1, 1600 / part[2]) : 0;
+  logo.width = part ? Math.max(1, Math.round(part[2] * scale)) : 0;
+  logo.height = part ? Math.max(1, Math.round(part[3] * scale)) : 0;
+  if (part) logo.getContext('2d').drawImage($('overlay'), ...part, 0, 0, logo.width, logo.height);
+  logo.hidden = !part;
+};
 
 /** A still of the preview as it is now. Null if it can't be had. */
 function snapPreview() {

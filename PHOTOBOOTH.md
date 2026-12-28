@@ -29,7 +29,7 @@ Fork of the GrapheneOS Camera app (runs on any Android phone) turned into a LAN-
 
 ## Controller web app (tablet)
 - Look: [docs/design/](docs/design/) (mockups and design system). Fonts are served by the phone.
-- The welcome screen is the live picture, full screen like a mirror, with the headline and one button: "Start" opens the booth. The steps below it are only text. It returns for every new session.
+- The welcome screen is the live picture, full screen like a mirror, with the headline and one button: "Start" opens the booth. The steps below it are only text. The photo frame isn't shown there, but the logo on it is, at the top: the biggest piece if the frame has several, none if it is one big border. It returns for every new session.
 - Live preview: MJPEG over HTTP(S), 1280x960 for 4:3 (1280x720 for 16:9), up to 15 fps. WebRTC may come later if the lag is bad.
 - Capture button with timer options: 2s / 3s / 5s. The countdown and beep play on the tablet.
   - After the countdown, "Hold still…" shows until the phone reports the picture is taken (focusing can delay it). Only then the shutter beep, flash and shrink-to-stack animation, on the tablet and the viewfinder.
