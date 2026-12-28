@@ -67,6 +67,7 @@ Fork of the GrapheneOS Camera app (runs on any Android phone) turned into a LAN-
 
 ## Host page (`/admin`)
 - One page for the host, made for a phone screen: how the booth is doing, All photos, the welcome message, switches for the slideshow, filters and mirroring, and setup (Drive, guest links, frame, devices, password).
+- "Camera look" there sets the camera's brightness and white balance (automatic, five steps from cool to warm, or automatic but held as it is now), with a live picture while a tablet is watching (`CameraLook.kt`). The camera applies them, so the preview and the photos match. They're kept, and set again whenever the camera starts.
 - On the camera phone: the Host button on the camera screen, or "Open host controls" in Booth setup. It opens over the camera, which keeps working, and needs no password there.
 - On the tablet: lock, then Settings. On any other phone on the Wi-Fi: "Use another phone" on the page shows a QR code and sends the link. The link holds no password.
 - In the tablet app it locks like All photos does. On the host's own phone it stays signed in for 12 hours.

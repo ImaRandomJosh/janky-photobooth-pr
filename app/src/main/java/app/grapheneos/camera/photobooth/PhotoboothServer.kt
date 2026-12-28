@@ -9,6 +9,7 @@ import android.util.Log
 import app.grapheneos.camera.BuildConfig
 import fi.iki.elonen.NanoHTTPD
 import org.json.JSONArray
+import org.json.JSONException
 import org.json.JSONObject
 import java.io.DataInputStream
 import java.io.FileNotFoundException
@@ -105,6 +106,17 @@ class PhotoboothServer(private val context: Context, port: Int) : NanoHTTPD(port
         post("/api/admin/filters/(on|off)", Role.ADMIN) {
             PhotoFilters.setEnabled(it.match.groupValues[1] == "on")
             filtersInfo()
+        },
+        get("/api/admin/look", Role.ADMIN) { json(CameraLook.toJson()) },
+        post("/api/admin/look", Role.ADMIN) {
+            try {
+                CameraLook.set(it.body ?: JSONObject())
+                json(CameraLook.toJson())
+            } catch (e: JSONException) {
+                error(Response.Status.BAD_REQUEST, "That setting can't be used")
+            } catch (e: IllegalArgumentException) {
+                error(Response.Status.BAD_REQUEST, e.message ?: "That setting can't be used")
+            }
         },
         get("/api/admin/mirror", Role.ADMIN) { mirrorInfo() },
         post("/api/admin/mirror/(on|off)", Role.ADMIN) {
