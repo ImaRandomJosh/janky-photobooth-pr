@@ -98,6 +98,7 @@ async function poll() {
     build = s.build;
     showFrame(s.frame, st.width, st.height);
     $('logo').hidden = !s.frame || !$('logo').width;
+    placeLogo(st.frameMirrored);
     misses = 0;
     showAway(s.cameraInForeground ? '' : 'Host: open the booth app on the camera phone.');
     if (s.kiosk !== kiosk) { // the tablet app pins itself; elsewhere nothing happens
@@ -432,7 +433,11 @@ function findLogo(img) {
   return [x, y, Math.min(w, found[2] + 2) * sx - x, Math.min(h, found[3] + 2) * sy - y];
 }
 
-/** Puts the frame's logo on the welcome screen, where the frame itself would be cropped. */
+/** Takes the logo off the frame for the welcome screen, where the frame itself would be cropped. */
+let logoFlipped = false;
+let logoPart = null; // where it is on the frame
+let logoPlace = '';
+
 $('overlay').onload = () => {
   const logo = $('logo');
   let part = null;
@@ -444,7 +449,56 @@ $('overlay').onload = () => {
   logo.height = part ? Math.max(1, Math.round(part[3] * scale)) : 0;
   if (part) logo.getContext('2d').drawImage($('overlay'), ...part, 0, 0, logo.width, logo.height);
   logo.hidden = !part;
+  logoPart = part;
+  logoPlace = '';
+  placeLogo();
 };
+
+/**
+ * Keeps the logo in the corner and at the size it has in the booth and in the photos, measured from
+ * the edges of the screen. It gets a little smaller to stay clear of the words. If that's not
+ * enough, because it's in the middle, they move up.
+ */
+function placeLogo(flipped = logoFlipped) {
+  logoFlipped = flipped;
+  const logo = $('logo'), welcome = $('welcome'), h1 = welcome.querySelector('h1');
+  if (screen !== 'welcome' || split) return;
+  const W = innerWidth, H = innerHeight;
+  const place = logo.hidden ? 'none' : [W, H, flipped, logo.width, logo.height, ...logoPart, h1.offsetWidth, h1.offsetHeight].join();
+  if (place === logoPlace) return;
+  logoPlace = place;
+  welcome.style.paddingBottom = '';
+  if (logo.hidden) return;
+  const {naturalWidth: fw, naturalHeight: fh} = $('overlay');
+  // about the size of the booth's preview, which isn't laid out now
+  const preview = Math.min(H * 0.91 / fh, W * (W > H ? 0.757 : 0.96) / fw);
+  let [x, y, w, h] = logoPart;
+  if (flipped) x = fw - x - w;
+  const EDGE = 20;
+  const put = scale => {
+    const middle = (x + w / 2) / fw;
+    const left = middle < 0.4 ? EDGE + x * scale : middle > 0.6 ? W - EDGE - (fw - x) * scale : W / 2 + (x - fw / 2) * scale;
+    const top = y + h / 2 < fh / 2 ? EDGE + y * scale : H - EDGE - (fh - y) * scale;
+    Object.assign(logo.style, {left: left + 'px', top: top + 'px', width: w * scale + 'px', height: h * scale + 'px', scale: flipped ? '-1 1' : ''});
+  };
+  const covers = (list, gap) => {
+    const a = logo.getBoundingClientRect();
+    return list.map(e => e.getBoundingClientRect()).filter(b => b.width &&
+      a.left < b.right + gap && a.right > b.left - gap && a.top < b.bottom + gap && a.bottom > b.top - gap);
+  };
+  const words = [h1, $('start'), welcome.querySelector('ol')];
+  const free = [1, 0.92, 0.84, 0.76, 0.68, 0.6].some(size => {
+    put(preview * size);
+    return !covers(words, 12).length;
+  });
+  if (!free) {
+    put(Math.min(preview, H * 0.1 / h));
+    if (covers(words, 12).length) welcome.style.paddingBottom = H - logo.getBoundingClientRect().top + 14 + 'px';
+  }
+  const buttons = covers([$('host'), $('play')], 8);
+  if (buttons.length) logo.style.top = Math.max(...buttons.map(b => b.bottom)) + 14 + 'px';
+}
+addEventListener('resize', () => placeLogo());
 
 /** A still of the preview as it is now. Null if it can't be had. */
 function snapPreview() {
