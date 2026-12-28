@@ -67,11 +67,4 @@ class FaceGeometryTest {
         val faces = listOf(face(100f, 100f), face(104f, 101f), face(210f, 100f))
         assertEquals(2, FaceGeometry.withoutDuplicates(faces).size)
     }
-
-    @Test
-    fun missedFacesStayForAMoment() {
-        val old = listOf(face(100f, 100f, seen = 1000))
-        assertEquals(1, FaceGeometry.follow(old, emptyList(), 1300, 400).size)
-        assertEquals(0, FaceGeometry.follow(old, emptyList(), 1500, 400).size)
-    }
 }

@@ -2,6 +2,16 @@
 
 Newest first. The camera app's version is at the bottom of its setup screen ("Booth version 25").
 
+## Version 26 (27 December 2026)
+
+### Improved
+
+- **Smoother preview with face filters.** Finding faces no longer holds up the picture. It happens on the side: the hat or flowers pop in once a face is found, then move along with it.
+
+### For developers
+
+- `FaceTracker.kt` remembers faces between searches and predicts where they are. It has no Android in it, and has its own tests.
+
 ## Version 25 (27 December 2026)
 
 A checkpoint with everything since version 12: a new welcome screen, more filters that are quicker, and camera controls. The tablet app stays at version 6.

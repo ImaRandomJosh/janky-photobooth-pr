@@ -14,8 +14,11 @@ data class Pt(val x: Float, val y: Float) {
     val length get() = hypot(x, y)
 }
 
-/** The few landmarks the props need, in [points]. Left and right are the image's, not the person's. */
-class Face(val points: List<Pt>, val seenMs: Long = 0) {
+/**
+ * The few landmarks the props need, in [points]. Left and right are the image's, not the person's.
+ * [grown] is how much of its full size the prop has, for a face that was only just found.
+ */
+class Face(val points: List<Pt>, val seenMs: Long = 0, val grown: Float = 1f) {
     val top get() = points[0]
     val chin get() = points[1]
     val left get() = points[2]
@@ -43,10 +46,12 @@ class Face(val points: List<Pt>, val seenMs: Long = 0) {
     fun smoothedFrom(old: Face): Face {
         val move = (center - old.center).length / max(1f, size)
         val k = (0.4f + move * 6f).coerceAtMost(1f)
-        return Face(points.zip(old.points) { n, o -> o + (n - o) * k }, seenMs)
+        return Face(points.zip(old.points) { n, o -> o + (n - o) * k }, seenMs, grown)
     }
 
-    fun scaled(k: Float) = Face(points.map { it * k }, seenMs)
+    fun scaled(k: Float) = Face(points.map { it * k }, seenMs, grown)
+    fun movedBy(d: Pt) = Face(points.map { it + d }, seenMs, grown)
+    fun grownTo(k: Float) = Face(points, seenMs, k)
 }
 
 class Region(val x: Int, val y: Int, val w: Int, val h: Int)
@@ -54,7 +59,9 @@ class Region(val x: Int, val y: Int, val w: Int, val h: Int)
 /** Where to draw a picture: its (ax, ay) spot lands on [anchor], and it's turned by [degrees]. */
 class Placement(
     val anchor: Pt, val ax: Float, val ay: Float, val width: Float, val height: Float, val degrees: Float,
-)
+) {
+    fun scaled(k: Float) = if (k == 1f) this else Placement(anchor, ax, ay, width * k, height * k, degrees)
+}
 
 /** Magnifies (k > 0) or shrinks (k < 0) a round patch. Nothing moves at its edge. Folds above k = 1.2. */
 class Bulge(val center: Pt, val radius: Float, val k: Float) {
@@ -102,10 +109,9 @@ object FaceGeometry {
     fun withoutDuplicates(faces: List<Face>): List<Face> =
         faces.fold(emptyList()) { kept, f -> if (kept.any { it.isSameAs(f) }) kept else kept + f }
 
-    /** [found] smoothed against [old], plus old faces that were missed only just now. */
-    fun follow(old: List<Face>, found: List<Face>, nowMs: Long, holdMs: Long): List<Face> =
-        found.map { f -> old.find { it.isSameAs(f) }?.let(f::smoothedFrom) ?: f } +
-            old.filter { o -> nowMs - o.seenMs in 0 until holdMs && found.none { it.isSameAs(o) } }
+    /** [faces] without the jitter, going by where they were drawn a frame ago. */
+    fun steady(faces: List<Face>, drawn: List<Face>): List<Face> =
+        faces.map { f -> drawn.find { it.isSameAs(f) }?.let(f::smoothedFrom) ?: f }
 
     fun hat(f: Face): Placement {
         val width = f.size * 0.85f

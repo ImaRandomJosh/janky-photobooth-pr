@@ -13,6 +13,7 @@ import com.google.mediapipe.tasks.core.BaseOptions
 import com.google.mediapipe.tasks.vision.core.RunningMode
 import com.google.mediapipe.tasks.vision.facelandmarker.FaceLandmarker
 import java.io.ByteArrayOutputStream
+import java.util.concurrent.Executors
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.roundToInt
@@ -49,9 +50,8 @@ object FaceFinder {
 
     /** The preview and the saved photo come from different threads, so one at a time. */
     @Synchronized
-    fun find(image: Bitmap, regions: List<Region>): List<Face> {
+    fun find(image: Bitmap, regions: List<Region>, takenMs: Long = SystemClock.elapsedRealtime()): List<Face> {
         val finder = landmarker ?: create().also { landmarker = it }
-        val now = SystemClock.elapsedRealtime()
         val faces = regions.flatMap { r ->
             val part = Bitmap.createBitmap(image, r.x, r.y, r.w, r.h)
             val result = finder.detect(BitmapImageBuilder(part).build())
@@ -64,7 +64,7 @@ object FaceFinder {
                         at(TOP), at(CHIN), at(LEFT), at(RIGHT), at(NOSE),
                         between(LEFT_EYE), between(RIGHT_EYE), between(LIPS),
                     ),
-                    now,
+                    takenMs,
                 )
             }.filter { it.size >= MIN_SIZE && FaceGeometry.isWhole(it, r, image.width, image.height) }
         }
@@ -96,6 +96,18 @@ object FaceProps {
 
     private val sprites = HashMap<String, Sprite>()
 
+    private val PICTURES = mapOf(
+        Prop.FLOWERS to "flowers.webp",
+        Prop.RINGS to "rings.webp",
+        Prop.VEIL to "veil.webp",
+        Prop.TIARA to "tiara.webp",
+        Prop.BUTTERFLIES to "butterflies.webp",
+        Prop.HEARTS to "hearts.webp",
+        Prop.HEART_GLASSES to "heartglasses.webp",
+        Prop.PARTY_HAT to "hat.png",
+        Prop.DISGUISE to "disguise.png",
+    )
+
     /** The preview and the saved photo come from different threads. */
     private fun sprite(name: String) = synchronized(sprites) { sprites.getOrPut(name) { Sprite("faces/$name") } }
 
@@ -104,6 +116,11 @@ object FaceProps {
 
     @Volatile
     private var seen: Seen? = null
+
+    /** Loads the picture for [prop], which would hold up the first frame that needs it. */
+    fun prepare(prop: Prop) {
+        PICTURES[prop]?.let { sprite(it) }
+    }
 
     fun remember(faces: List<Face>, width: Int, height: Int) {
         seen = Seen(faces, width, height, SystemClock.elapsedRealtime())
@@ -148,17 +165,18 @@ object FaceProps {
     fun draw(image: Bitmap, prop: Prop, faces: List<Face>) {
         val canvas = Canvas(image)
         for (face in faces.sortedBy { it.size }) {
-            warp(image, canvas, FaceGeometry.bulges(face, prop))
+            warp(image, canvas, FaceGeometry.bulges(face, prop).map { Bulge(it.center, it.radius, it.k * face.grown) })
+            val picture = PICTURES[prop]?.let { sprite(it) } ?: continue
             when (prop) {
-                Prop.FLOWERS -> draw(canvas, sprite("flowers.webp"), FaceGeometry.flowers(face))
-                Prop.RINGS -> draw(canvas, sprite("rings.webp"), FaceGeometry.rings(face))
-                Prop.VEIL -> draw(canvas, sprite("veil.webp"), FaceGeometry.veil(face))
-                Prop.TIARA -> draw(canvas, sprite("tiara.webp"), FaceGeometry.tiara(face))
-                Prop.BUTTERFLIES -> draw(canvas, sprite("butterflies.webp"), FaceGeometry.butterflies(face))
-                Prop.HEARTS -> draw(canvas, sprite("hearts.webp"), FaceGeometry.hearts(face))
-                Prop.HEART_GLASSES -> draw(canvas, sprite("heartglasses.webp"), FaceGeometry.heartGlasses(face))
-                Prop.PARTY_HAT -> draw(canvas, sprite("hat.png"), FaceGeometry.hat(face))
-                Prop.DISGUISE -> draw(canvas, sprite("disguise.png"), FaceGeometry.disguise(face))
+                Prop.FLOWERS -> draw(canvas, picture, FaceGeometry.flowers(face).scaled(face.grown))
+                Prop.RINGS -> draw(canvas, picture, FaceGeometry.rings(face).scaled(face.grown))
+                Prop.VEIL -> draw(canvas, picture, FaceGeometry.veil(face).scaled(face.grown))
+                Prop.TIARA -> draw(canvas, picture, FaceGeometry.tiara(face).scaled(face.grown))
+                Prop.BUTTERFLIES -> draw(canvas, picture, FaceGeometry.butterflies(face).scaled(face.grown))
+                Prop.HEARTS -> draw(canvas, picture, FaceGeometry.hearts(face).scaled(face.grown))
+                Prop.HEART_GLASSES -> draw(canvas, picture, FaceGeometry.heartGlasses(face).scaled(face.grown))
+                Prop.PARTY_HAT -> draw(canvas, picture, FaceGeometry.hat(face).scaled(face.grown))
+                Prop.DISGUISE -> draw(canvas, picture, FaceGeometry.disguise(face).scaled(face.grown))
                 Prop.BIG_MOUTH, Prop.BUG_EYES -> {}
             }
         }
@@ -200,41 +218,70 @@ object FaceProps {
     }
 }
 
-/** Draws a [Prop] on preview frames. Only used on the analyzer thread. */
+/**
+ * Draws a [Prop] on preview frames. Only used on the analyzer thread. The faces are found on another
+ * one, so the picture never waits for them: the prop shows up when they're found.
+ */
 class LiveProps {
-    private var faces = emptyList<Face>()
-    private var width = 0
-    private var framesSinceSearch = 0
+    private val searcher = Executors.newSingleThreadExecutor { Thread(it, "face-search") }
+    private val tracker = FaceTracker()
+    private var drawn = emptyList<Face>()
     private var colored: Bitmap? = null
     private val out = ByteArrayOutputStream(256 * 1024)
 
+    // the searcher's picture: only touched here while it isn't searching
+    private var copy: Bitmap? = null
+    private var searchedMs = 0L
+
+    @Volatile private var searching = false
+    @Volatile private var failure: Throwable? = null
+
     /** [frame] must be mutable. Returns it as a JPEG with the filter's colours and its [prop]. */
     fun encode(frame: Bitmap, filter: PhotoFilter, prop: Prop, quality: Int): ByteArray {
+        failure?.let { throw it }
         val now = SystemClock.elapsedRealtime()
-        if (frame.width != width) { // the phone was turned
-            width = frame.width
-            faces = emptyList()
-        }
-        // following known faces is quick; now and then look everywhere for new ones
-        val search = faces.isEmpty() || framesSinceSearch >= SEARCH_EVERY
-        framesSinceSearch = if (search) 0 else framesSinceSearch + 1
-        val regions = if (search) FaceGeometry.searchRegions(frame.width, frame.height)
-            else listOf(FaceGeometry.regionAround(faces, frame.width, frame.height))
-        faces = FaceGeometry.follow(faces, FaceFinder.find(frame, regions), now, HOLD_MS)
-        FaceProps.remember(faces, frame.width, frame.height)
+        if (!searching && now - searchedMs >= SEARCH_EVERY_MS) search(frame, prop, now)
+
+        drawn = FaceGeometry.steady(tracker.at(now), drawn)
+        // until everything has been searched, the photo had better look for itself
+        FaceProps.remember(if (tracker.sawEverything) drawn else emptyList(), frame.width, frame.height)
         val image = if (filter.rgb === PhotoFilters.NONE.rgb) frame else {
             val target = colored?.takeIf { it.width == frame.width && it.height == frame.height }
                 ?: Bitmap.createBitmap(frame.width, frame.height, Bitmap.Config.ARGB_8888).also { colored = it }
             target.also { FilterRender.recolor(frame, filter.rgb, it) }
         }
-        FaceProps.draw(image, prop, faces)
+        FaceProps.draw(image, prop, drawn)
         out.reset()
         image.compress(Bitmap.CompressFormat.JPEG, quality, out)
         return out.toByteArray()
     }
 
+    private fun search(frame: Bitmap, prop: Prop, now: Long) {
+        // the phone was turned, or no face filter was on for a while
+        if (copy?.width != frame.width || copy?.height != frame.height || now - searchedMs > FORGET_MS) {
+            tracker.reset()
+            drawn = emptyList()
+        }
+        val picture = copy?.takeIf { it.width == frame.width && it.height == frame.height }
+            ?: Bitmap.createBitmap(frame.width, frame.height, Bitmap.Config.ARGB_8888).also { copy = it }
+        Canvas(picture).drawBitmap(frame, 0f, 0f, null)
+        searchedMs = now
+        searching = true
+        searcher.execute {
+            try {
+                FaceProps.prepare(prop)
+                val regions = tracker.regions(picture.width, picture.height)
+                tracker.update(FaceFinder.find(picture, regions, now), now)
+            } catch (e: Throwable) { // a missing native library is an Error
+                failure = e
+            } finally {
+                searching = false
+            }
+        }
+    }
+
     private companion object {
-        const val SEARCH_EVERY = 10
-        const val HOLD_MS = 400L
+        const val SEARCH_EVERY_MS = 60L // leaves the phone some room to breathe
+        const val FORGET_MS = 3000L
     }
 }

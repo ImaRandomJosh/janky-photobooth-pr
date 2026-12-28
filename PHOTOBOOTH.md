@@ -118,6 +118,7 @@ Fork of the GrapheneOS Camera app (runs on any Android phone) turned into a LAN-
 ## Filters
 - The picker has three sections: **Pretty** (Flower crown, Ring bling, Veil, Tiara, Butterflies, Hearts, Heart glasses), **Lighting** (Dreamy, Golden hour, Candlelight, Rosy, Party lights, Bright, Film, Glam B&W) and **Funny** (Party hat, Disguise, Big mouth, Bug eyes).
 - The pretty and funny ones follow every face in the preview and are applied to the saved photo (`FaceProps.kt`, `FaceGeometry.kt`). Idea for later: face swap.
+- The preview never waits for faces. They're searched for on the side (`LiveProps`), and `FaceTracker` says where each should be by now, going by how it moved. A filter appears when its face is found. Known faces are followed first; other parts of the picture are searched in turn, for people who join.
 - Faces are found on the phone with MediaPipe's Face Landmarker (no Play Services). Pictures never leave the phone for this, and MediaPipe's usage statistics are switched off in the manifest. If face tracking fails, the plain preview and photo are used.
 - The model, `app/src/main/assets/face_landmarker.task`, comes from Google's Face Landmarker page.
 
