@@ -123,6 +123,7 @@ Fork of the GrapheneOS Camera app (runs on any Android phone) turned into a LAN-
 - Picked on the tablet over the preview. One choice for the whole booth; the phone is the source of truth and every tablet shows it.
 - Each look is defined once (colour matrix, brightness curve, soft focus, tint by brightness, glow, coloured lights, vignette, grain) in `PhotoFilters.kt`. The tablet stream applies it to each frame (`LiveFilter`, in YUV); saved photos get it at full resolution (`FilterRender`). The phone's own screen doesn't show it.
 - The filter in effect when the photo is saved is used. Like a frame, it makes an edited copy: the phone keeps the original, and the session gallery and Drive get the copy. The frame goes on top of the filter.
+- To be quick, a filter is put on the photo by all of the phone's cores, faces are first looked for where the preview had them, and the preview rests meanwhile. The booth test build isn't debuggable, because Android runs those much slower. The phone's log (`PhotoFrame`) says how long each step took.
 - Admin page: "Allow filters" switch (on by default). Off hides the picker and makes every preview frame and photo Original.
 - On a wide tablet, six of them are on the camera screen itself under "Try a filter". A second tap takes it off, and so does "Remove filter", which takes the heading's place while a filter is on.
 - The picker shows what each filter does on a drawn guest (`assets/web/filters/`). The pretty ones also brighten the photo slightly. Each new session starts with Original.

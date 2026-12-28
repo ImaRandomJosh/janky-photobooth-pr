@@ -198,7 +198,7 @@ object PhotoboothPreview {
     private fun analyze(image: ImageProxy) {
         try {
             // not bound: paused. No viewer: inside the grace period, so don't encode
-            if (!bound || !FrameBus.hasViewer) return
+            if (!bound || !FrameBus.hasViewer || RemoteCapture.editing) return
             val now = image.imageInfo.timestamp
             if (now - lastFrameNs < minFrameIntervalNs) return
             lastFrameNs = now

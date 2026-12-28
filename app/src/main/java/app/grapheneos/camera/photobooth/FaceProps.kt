@@ -13,6 +13,7 @@ import com.google.mediapipe.tasks.core.BaseOptions
 import com.google.mediapipe.tasks.vision.core.RunningMode
 import com.google.mediapipe.tasks.vision.facelandmarker.FaceLandmarker
 import java.io.ByteArrayOutputStream
+import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.roundToInt
 
@@ -98,6 +99,36 @@ object FaceProps {
     /** The preview and the saved photo come from different threads. */
     private fun sprite(name: String) = synchronized(sprites) { sprites.getOrPut(name) { Sprite("faces/$name") } }
 
+    /** The faces the live picture had last, and the size of that picture. */
+    private class Seen(val faces: List<Face>, val width: Int, val height: Int, val atMs: Long)
+
+    @Volatile
+    private var seen: Seen? = null
+
+    fun remember(faces: List<Face>, width: Int, height: Int) {
+        seen = Seen(faces, width, height, SystemClock.elapsedRealtime())
+    }
+
+    /** The live picture's faces are still a good hint for this long. */
+    private const val HINT_MS = 4000L
+
+    /**
+     * Looking everywhere takes many searches. The live picture just did that, so look around where it
+     * had faces, and everywhere only if that doesn't find them all again.
+     */
+    private fun findIn(copy: Bitmap): List<Face> {
+        val hint = seen?.takeIf {
+            it.faces.isNotEmpty() && SystemClock.elapsedRealtime() - it.atMs < HINT_MS &&
+                abs(it.width / it.height.toFloat() - copy.width / copy.height.toFloat()) < 0.02f
+        }
+        if (hint != null) {
+            val near = hint.faces.map { it.scaled(copy.width / hint.width.toFloat()) }
+            val found = FaceFinder.find(copy, listOf(FaceGeometry.regionAround(near, copy.width, copy.height)))
+            if (found.size >= near.size) return found
+        }
+        return FaceFinder.find(copy, FaceGeometry.searchRegions(copy.width, copy.height))
+    }
+
     /** The warps move a grid of this many cells each way. */
     private const val MESH = 36
 
@@ -107,7 +138,7 @@ object FaceProps {
         val copy = if (scale >= 1f) photo else Bitmap.createScaledBitmap(
             photo, (photo.width * scale).roundToInt(), (photo.height * scale).roundToInt(), true
         )
-        val faces = FaceFinder.find(copy, FaceGeometry.searchRegions(copy.width, copy.height))
+        val faces = findIn(copy)
         val up = photo.width / copy.width.toFloat()
         if (copy !== photo) copy.recycle()
         draw(photo, prop, faces.map { it.scaled(up) })
@@ -190,6 +221,7 @@ class LiveProps {
         val regions = if (search) FaceGeometry.searchRegions(frame.width, frame.height)
             else listOf(FaceGeometry.regionAround(faces, frame.width, frame.height))
         faces = FaceGeometry.follow(faces, FaceFinder.find(frame, regions), now, HOLD_MS)
+        FaceProps.remember(faces, frame.width, frame.height)
         val image = if (filter.rgb === PhotoFilters.NONE.rgb) frame else {
             val target = colored?.takeIf { it.width == frame.width && it.height == frame.height }
                 ?: Bitmap.createBitmap(frame.width, frame.height, Bitmap.Config.ARGB_8888).also { colored = it }
